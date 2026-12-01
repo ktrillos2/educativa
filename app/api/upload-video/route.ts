@@ -1,78 +1,67 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { getSession } from "@/lib/auth"
+import {
+  PROMO_VIDEO_BUCKET,
+  PROMO_VIDEO_FOLDER,
+  PROMO_VIDEO_MAX_BYTES,
+  PROMO_VIDEO_MAX_MB,
+  PROMO_VIDEO_ALLOWED_MIME,
+  PROMO_VIDEO_ALLOWED_EXTENSIONS,
+} from "@/lib/promo-video-config"
 
-const MAX_SIZE_MB = 50
-const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024
-const ALLOWED_TYPES = ["video/mp4", "video/webm", "video/ogg", "video/quicktime"]
-const BUCKET = "videos"
+const ADMIN_ROLES = ["admin", "ADMIN"]
 
+interface UploadUrlRequest {
+  fileName?: string
+  fileType?: string
+  fileSize?: number
+  slot?: number
+}
+
+/**
+ * POST /api/upload-video
+ * Genera una URL firmada para que el navegador suba el video directo a Supabase Storage.
+ * El archivo NO pasa por Vercel (límite de 4.5 MB por petición en funciones serverless).
+ */
 export async function POST(request: NextRequest) {
   try {
     const session = await getSession()
-    if (!session?.userId) {
+    if (!session?.userId || !ADMIN_ROLES.includes(session.role)) {
       return NextResponse.json({ error: "No autorizado." }, { status: 401 })
     }
 
-    const formData = await request.formData()
-    const file = formData.get("file") as File | null
-    const slot = formData.get("slot") as string | null // "0" | "1" | "2"
+    const { fileName, fileType, fileSize, slot } = (await request.json()) as UploadUrlRequest
 
-    if (!file) {
-      return NextResponse.json({ error: "No se recibió ningún archivo." }, { status: 400 })
+    if (!fileName || !fileType || typeof fileSize !== "number") {
+      return NextResponse.json({ error: "Datos del archivo incompletos." }, { status: 400 })
     }
 
-    if (!ALLOWED_TYPES.includes(file.type)) {
-      return NextResponse.json(
-        { error: `Formato no permitido. Usa MP4, WebM, OGG o MOV.` },
-        { status: 400 }
-      )
+    const ext = fileName.split(".").pop()?.toLowerCase() ?? ""
+    if (!PROMO_VIDEO_ALLOWED_MIME.includes(fileType) || !PROMO_VIDEO_ALLOWED_EXTENSIONS.includes(ext)) {
+      return NextResponse.json({ error: "Formato no permitido. Usa MP4, WebM, OGG o MOV." }, { status: 400 })
     }
 
-    if (file.size > MAX_SIZE_BYTES) {
-      return NextResponse.json(
-        { error: `El archivo supera el límite de ${MAX_SIZE_MB} MB.` },
-        { status: 400 }
-      )
+    if (fileSize <= 0 || fileSize > PROMO_VIDEO_MAX_BYTES) {
+      return NextResponse.json({ error: `El archivo supera el límite de ${PROMO_VIDEO_MAX_MB} MB.` }, { status: 400 })
     }
 
-    const slotIndex = slot ?? "0"
-    const ext = file.name.split(".").pop()?.toLowerCase() ?? "mp4"
-    const filename = `promo-video-${slotIndex}-${Date.now()}.${ext}`
-
-    const buffer = await file.arrayBuffer()
+    const slotIndex = Number.isInteger(slot) ? slot : 0
+    const path = `${PROMO_VIDEO_FOLDER}/promo-video-${slotIndex}-${Date.now()}.${ext}`
 
     const supabase = createAdminClient()
+    const { data, error } = await supabase.storage.from(PROMO_VIDEO_BUCKET).createSignedUploadUrl(path)
 
-    // Subir a Supabase Storage (bucket "videos", carpeta "promo")
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET)
-      .upload(`promo/${filename}`, buffer, {
-        contentType: file.type,
-        upsert: true,
-      })
-
-    if (uploadError) {
-      console.error("Error subiendo video a Storage:", uploadError)
-      return NextResponse.json(
-        { error: "Error al subir el video. Intenta de nuevo." },
-        { status: 500 }
-      )
+    if (error || !data?.signedUrl) {
+      console.error("[upload-video] Error generando signed URL:", error)
+      return NextResponse.json({ error: "No se pudo preparar la subida. Intenta de nuevo." }, { status: 500 })
     }
 
-    // Obtener URL pública
-    const { data: publicData } = supabase.storage
-      .from(BUCKET)
-      .getPublicUrl(`promo/${filename}`)
+    const { data: publicData } = supabase.storage.from(PROMO_VIDEO_BUCKET).getPublicUrl(path)
 
-    const publicUrl = publicData.publicUrl
-
-    return NextResponse.json({ success: true, url: publicUrl })
-  } catch (err: any) {
-    console.error("Error en /api/upload-video:", err)
-    return NextResponse.json(
-      { error: `Error interno: ${err?.message ?? "desconocido"}` },
-      { status: 500 }
-    )
+    return NextResponse.json({ signedUrl: data.signedUrl, publicUrl: publicData.publicUrl })
+  } catch (err) {
+    console.error("[upload-video] Error:", err)
+    return NextResponse.json({ error: "Error interno al preparar la subida." }, { status: 500 })
   }
 }

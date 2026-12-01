@@ -3,10 +3,42 @@
 import { useState, useEffect, useRef } from "react"
 import { Save, Video, Upload, X, CheckCircle, AlertCircle, Loader2 } from "lucide-react"
 import { getSettings, saveSettings } from "@/app/actions/settings"
+import {
+  PROMO_VIDEO_MAX_MB,
+  PROMO_VIDEO_MAX_BYTES,
+  PROMO_VIDEO_ALLOWED_MIME,
+  PROMO_VIDEO_ALLOWED_EXTENSIONS,
+} from "@/lib/promo-video-config"
 
-const MAX_SIZE_MB = 50
-const ALLOWED_EXTENSIONS = [".mp4", ".webm", ".ogg", ".mov"]
-const ALLOWED_MIME = ["video/mp4", "video/webm", "video/ogg", "video/quicktime"]
+const MAX_SIZE_MB = PROMO_VIDEO_MAX_MB
+const EXTENSION_TO_MIME: Record<string, string> = {
+  mp4: "video/mp4",
+  webm: "video/webm",
+  ogg: "video/ogg",
+  mov: "video/quicktime",
+}
+
+/** Algunos navegadores/SO no reportan file.type (ej. .mov en Windows): se deduce por extensión. */
+function resolveVideoMime(file: File): string | null {
+  if (PROMO_VIDEO_ALLOWED_MIME.includes(file.type)) return file.type
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? ""
+  return PROMO_VIDEO_ALLOWED_EXTENSIONS.includes(ext) ? EXTENSION_TO_MIME[ext] : null
+}
+
+/** Sube el archivo directo a Supabase Storage reportando el progreso real. */
+function putFileWithProgress(url: string, file: File, contentType: string, onProgress: (pct: number) => void) {
+  return new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open("PUT", url)
+    xhr.setRequestHeader("Content-Type", contentType)
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100))
+    }
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`)))
+    xhr.onerror = () => reject(new Error("network"))
+    xhr.send(file)
+  })
+}
 
 type VideoSlot = {
   url: string
@@ -37,61 +69,55 @@ function VideoUploader({
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
+    e.target.value = ""
     if (!file) return
 
     setUploadError(null)
 
-    // Validar tipo
-    if (!ALLOWED_MIME.includes(file.type)) {
-      setUploadError(`Formato no permitido. Usa ${ALLOWED_EXTENSIONS.join(", ")}.`)
-      e.target.value = ""
+    const mime = resolveVideoMime(file)
+    if (!mime) {
+      setUploadError("Formato no permitido. Usa MP4, WebM, OGG o MOV.")
       return
     }
 
-    // Validar peso
-    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+    if (file.size > PROMO_VIDEO_MAX_BYTES) {
       setUploadError(`El archivo supera el límite de ${MAX_SIZE_MB} MB.`)
-      e.target.value = ""
       return
     }
 
-    uploadFile(file)
-    e.target.value = ""
+    uploadFile(file, mime)
   }
 
-  async function uploadFile(file: File) {
+  async function uploadFile(file: File, mime: string) {
     setUploadState("uploading")
     setProgress(0)
 
-    // Simulamos progreso visual mientras sube
-    const interval = setInterval(() => {
-      setProgress((p) => Math.min(p + 8, 90))
-    }, 300)
-
     try {
-      const form = new FormData()
-      form.append("file", file)
-      form.append("slot", String(index))
+      // 1. Pedir URL firmada (el archivo no pasa por Vercel, que limita a 4.5 MB)
+      const res = await fetch("/api/upload-video", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: file.name, fileType: mime, fileSize: file.size, slot: index }),
+      })
+      const data: { signedUrl?: string; publicUrl?: string; error?: string } = await res.json()
 
-      const res = await fetch("/api/upload-video", { method: "POST", body: form })
-      const data = await res.json()
-
-      clearInterval(interval)
-
-      if (!res.ok || data.error) {
+      if (!res.ok || !data.signedUrl || !data.publicUrl) {
         setUploadState("error")
-        setUploadError(data.error ?? "Error al subir el video.")
+        setUploadError(data.error ?? "No se pudo preparar la subida.")
         return
       }
 
+      // 2. Subir directo a Supabase Storage con progreso real
+      await putFileWithProgress(data.signedUrl, file, mime, setProgress)
+
       setProgress(100)
-      setPreview(data.url)
-      onUploaded(data.url)
+      setPreview(data.publicUrl)
+      onUploaded(data.publicUrl)
       setUploadState("done")
-    } catch (err: any) {
-      clearInterval(interval)
+    } catch (err) {
+      console.error("Error subiendo video:", err)
       setUploadState("error")
-      setUploadError("Error de red. Intenta de nuevo.")
+      setUploadError("No se pudo subir el video. Revisa tu conexión e intenta de nuevo.")
     }
   }
 
