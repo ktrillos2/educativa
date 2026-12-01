@@ -150,10 +150,10 @@ function VideoUploader({
 
       {/* Previsualización */}
       {preview ? (
-        <div className="relative rounded-lg overflow-hidden bg-black aspect-video">
+        <div className="relative rounded-lg overflow-hidden bg-black aspect-[9/16] w-full max-w-[240px] mx-auto">
           <video
             src={preview}
-            className="w-full h-full object-contain"
+            className="absolute inset-0 w-full h-full object-contain"
             controls
             muted
             playsInline

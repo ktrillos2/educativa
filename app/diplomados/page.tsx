@@ -240,12 +240,12 @@ export default async function DiplomadosPage() {
             </p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
             {promoVideos.map((video: any, index: number) => {
               if (!video.url) {
                 return (
-                  <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-[oklch(0.88_0.04_145)] flex flex-col group hover:shadow-md transition-shadow">
-                    <div className="aspect-video bg-gradient-to-br from-[oklch(0.97_0.03_145)] to-[oklch(0.93_0.06_145)] rounded-lg overflow-hidden relative flex items-center justify-center">
+                  <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-[oklch(0.88_0.04_145)] flex flex-col group hover:shadow-md transition-shadow w-full max-w-xs mx-auto">
+                    <div className="aspect-[9/16] bg-gradient-to-br from-[oklch(0.97_0.03_145)] to-[oklch(0.93_0.06_145)] rounded-lg overflow-hidden relative flex items-center justify-center">
                       {/* Insignia de diploma decorativa */}
                       <div className="flex flex-col items-center gap-3 select-none">
                         <div className="relative">
@@ -270,9 +270,16 @@ export default async function DiplomadosPage() {
               }
 
               return (
-                <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-[oklch(0.88_0.04_145)] flex flex-col group hover:shadow-md transition-shadow">
-                  <div className="aspect-video bg-gray-100 rounded-lg overflow-hidden relative flex items-center justify-center border-2 border-dashed border-gray-300">
-                    <video src={video.url} controls className="w-full h-full object-cover"></video>
+                <div key={index} className="bg-white p-4 rounded-xl shadow-sm border border-[oklch(0.88_0.04_145)] flex flex-col group hover:shadow-md transition-shadow w-full max-w-xs mx-auto">
+                  {/* Formato vertical 9:16; object-contain evita recortes si el video tiene otra proporción */}
+                  <div className="aspect-[9/16] bg-black rounded-lg overflow-hidden relative">
+                    <video
+                      src={video.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="absolute inset-0 w-full h-full object-contain"
+                    />
                   </div>
                 </div>
               )
