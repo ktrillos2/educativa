@@ -2,12 +2,16 @@
 
 import { createClient } from "@/utils/supabase/server"
 import { getSession } from "@/lib/auth"
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath } from "next/cache"
 
 export async function uploadIdDocument(formData: FormData) {
     const session = await getSession()
     if (!session?.userId) {
         return { success: false, error: "No autorizado" }
+    }
+    if (isVisitorRole(session.role)) {
+        return { success: false, error: VISITOR_READ_ONLY_ERROR }
     }
 
     const file = formData.get("file") as File

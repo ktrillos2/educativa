@@ -113,7 +113,7 @@ export function AdminReportesClient({ users, enrollments, courses }: Props) {
 
   // Calculations for KPI Cards
   const stats = useMemo(() => {
-    const totalStudents = users.filter(u => u.role !== 'admin').length
+    const totalStudents = users.filter(u => u.role !== 'admin' && u.role !== 'ADMIN' && u.role !== 'visitor' && u.role !== 'VISITOR').length
     const totalEnrollments = enrollments.length
     const verifiedEnrollments = enrollments.filter(e => e.payment_verified)
     const pendingEnrollments = enrollments.filter(e => !e.payment_verified)

@@ -3,12 +3,22 @@ import { getSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { ShieldCheck } from "lucide-react"
 import { SidebarNav } from "@/components/sidebar-nav"
+import { VisitorBanner } from "@/components/visitor-banner"
+import { canAccessAdminPanel, isAdminRole, isVisitorRole } from "@/lib/roles"
+import { cleanupExpiredVisitors } from "@/lib/visitor-cleanup"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
 
   if (!session) redirect("/login")
-  if (session.role !== "admin") redirect("/estudiante")
+  if (!canAccessAdminPanel(session.role)) redirect("/estudiante")
+
+  const isVisitor = isVisitorRole(session.role)
+
+  // Limpieza silenciosa en segundo plano de visitantes vencidos cuando ingresa el admin real
+  if (isAdminRole(session.role)) {
+    void cleanupExpiredVisitors()
+  }
 
   return (
     <div className="min-h-screen bg-[oklch(0.97_0.01_145)] pt-28 md:pt-32 pb-12">
@@ -24,23 +34,28 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 <ShieldCheck className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-white font-bold text-sm leading-tight">Administración</p>
+                <p className="text-white font-bold text-sm leading-tight">
+                  {isVisitor ? "Admin (Solo lectura)" : "Administración"}
+                </p>
                 <p className="text-white/60 text-xs truncate max-w-[140px]">{session.name}</p>
               </div>
             </div>
 
             {/* Nav items */}
-            <SidebarNav variant="admin" />
+            <SidebarNav variant="admin" isVisitor={isVisitor} />
 
             {/* Sidebar footer accent */}
             <div className="bg-[oklch(0.30_0.10_145)]/8 px-5 py-3 border-t border-[oklch(0.88_0.04_145)]">
-              <p className="text-[oklch(0.40_0.08_145)] text-xs">Panel de control seguro</p>
+              <p className="text-[oklch(0.40_0.08_145)] text-xs">
+                {isVisitor ? "Modo visitante · Solo lectura" : "Panel de control seguro"}
+              </p>
             </div>
           </div>
         </aside>
 
         {/* ── Main content ── */}
         <main className="flex-1 animate-fade-in">
+          {isVisitor && <VisitorBanner currentArea="admin" expiresAt={session.visitorExpiresAt} />}
           {children}
         </main>
       </div>

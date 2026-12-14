@@ -12,6 +12,8 @@ import {
   Video,
   MessageSquare,
   FileText,
+  ShieldCheck,
+  GraduationCap,
   type LucideIcon,
 } from "lucide-react"
 
@@ -48,11 +50,20 @@ const EXACT_MATCH = new Set(["/admin", "/estudiante"])
 
 interface SidebarNavProps {
   variant: "admin" | "estudiante"
+  isVisitor?: boolean
 }
 
-export function SidebarNav({ variant }: SidebarNavProps) {
+export function SidebarNav({ variant, isVisitor = false }: SidebarNavProps) {
   const pathname = usePathname()
-  const items = variant === "admin" ? ADMIN_NAV : ESTUDIANTE_NAV
+  const baseItems = variant === "admin" ? ADMIN_NAV : ESTUDIANTE_NAV
+  const items: NavItem[] = isVisitor
+    ? [
+        ...baseItems,
+        variant === "estudiante"
+          ? { label: "Ir al Panel Admin", href: "/admin", icon: ShieldCheck }
+          : { label: "Ir a Plataforma Estudiantil", href: "/estudiante", icon: GraduationCap },
+      ]
+    : baseItems
 
   return (
     <nav className="bg-white p-3 space-y-1">

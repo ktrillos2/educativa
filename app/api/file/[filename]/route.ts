@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 
@@ -59,7 +60,7 @@ export async function GET(
                 return new NextResponse("Unauthorized", { status: 401 })
             }
 
-            if (session.role !== "admin") {
+            if (!isStaffOrVisitor(session.role)) {
                 const { searchParams } = new URL(request.url)
                 const courseId = searchParams.get("courseId")
                 const supabase = await createClient()

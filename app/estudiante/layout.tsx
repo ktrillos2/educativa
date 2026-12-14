@@ -3,11 +3,15 @@ import { getSession } from "@/lib/auth"
 import { redirect } from "next/navigation"
 import { GraduationCap } from "lucide-react"
 import { SidebarNav } from "@/components/sidebar-nav"
+import { VisitorBanner } from "@/components/visitor-banner"
+import { isVisitorRole } from "@/lib/roles"
 
 export default async function EstudianteLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession()
 
   if (!session) redirect("/login")
+
+  const isVisitor = isVisitorRole(session.role)
 
   return (
     <div className="min-h-screen bg-[oklch(0.97_0.01_145)] pt-28 md:pt-32 pb-12">
@@ -23,19 +27,22 @@ export default async function EstudianteLayout({ children }: { children: React.R
                 <GraduationCap className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-white font-bold text-sm leading-tight">Mi Cuenta</p>
+                <p className="text-white font-bold text-sm leading-tight">
+                  {isVisitor ? "Visitante" : "Mi Cuenta"}
+                </p>
                 <p className="text-white/60 text-xs truncate max-w-[140px]">{session.name}</p>
               </div>
             </div>
 
             {/* Nav items */}
-            <SidebarNav variant="estudiante" />
+            <SidebarNav variant="estudiante" isVisitor={isVisitor} />
 
           </div>
         </aside>
 
         {/* ── Main content ── */}
         <main className="flex-1 animate-fade-in">
+          {isVisitor && <VisitorBanner currentArea="estudiante" expiresAt={session.visitorExpiresAt} />}
           {children}
         </main>
       </div>

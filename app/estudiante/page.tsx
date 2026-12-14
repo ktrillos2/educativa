@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { isVisitorRole } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { diplomados } from "@/lib/data"
 import { BookOpen, Award, Clock, GraduationCap, ChevronRight, Sparkles } from "lucide-react"
@@ -7,27 +8,38 @@ import Link from "next/link"
 export default async function EstudiantePage() {
   const session = await getSession()
   const supabase = createAdminClient()
-
-  // Inscripciones reales del estudiante (solo con pago verificado)
-  const { data: enrollments } = await supabase
-    .from("enrollments")
-    .select("*")
-    .eq("user_id", session?.userId ?? "")
-    .eq("payment_verified", true)
-
-  // Deduplicar inscripciones por course_id
-  const uniqueEnrollmentsMap = new Map()
-  enrollments?.forEach(e => {
-    if (!uniqueEnrollmentsMap.has(e.course_id)) {
-      uniqueEnrollmentsMap.set(e.course_id, e)
-    }
-  })
-  const uniqueEnrollments = Array.from(uniqueEnrollmentsMap.values())
+  const isVisitor = isVisitorRole(session?.role)
 
   // Cursos desde Supabase
   const { data: dbCourses } = await supabase
     .from("courses")
     .select("id, title, category, modules")
+
+  // Inscripciones reales del estudiante (o todos los cursos en modo visitante solo lectura)
+  let uniqueEnrollments: any[] = []
+  if (isVisitor) {
+    uniqueEnrollments = (dbCourses || []).map((c) => ({
+      id: `visitor-${c.id}`,
+      user_id: session?.userId ?? "",
+      course_id: c.id,
+      payment_verified: true,
+    }))
+  } else {
+    const { data: enrollments } = await supabase
+      .from("enrollments")
+      .select("*")
+      .eq("user_id", session?.userId ?? "")
+      .eq("payment_verified", true)
+
+    // Deduplicar inscripciones por course_id
+    const uniqueEnrollmentsMap = new Map()
+    enrollments?.forEach(e => {
+      if (!uniqueEnrollmentsMap.has(e.course_id)) {
+        uniqueEnrollmentsMap.set(e.course_id, e)
+      }
+    })
+    uniqueEnrollments = Array.from(uniqueEnrollmentsMap.values())
+  }
 
   // Enriquecer inscripciones con datos de la DB o diplomado estático
   const validEnrollments = uniqueEnrollments.filter(e => 

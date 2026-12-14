@@ -44,6 +44,22 @@ export async function updateSession(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname
 
+  // Si un visitante temporal tiene fecha de expiración vencida en app_metadata, cerrar sesión y bloquear
+  const visitorExpiresRaw = (user?.app_metadata as Record<string, unknown> | undefined)?.visitor_expires_at
+  if (user && typeof visitorExpiresRaw === 'string') {
+    const expiresAt = new Date(visitorExpiresRaw)
+    if (!Number.isNaN(expiresAt.getTime()) && Date.now() > expiresAt.getTime()) {
+      await supabase.auth.signOut()
+      if (pathname !== '/login') {
+        const url = request.nextUrl.clone()
+        url.pathname = '/login'
+        url.searchParams.set('expired', '1')
+        return NextResponse.redirect(url)
+      }
+      return supabaseResponse
+    }
+  }
+
   // If the user is NOT logged in and tries to access a protected route → redirect to /login
   const isProtected = PROTECTED_ROUTES.some((route) => pathname.startsWith(route))
   if (!user && isProtected) {
@@ -63,11 +79,11 @@ export async function updateSession(request: NextRequest) {
       .single()
 
     const url = request.nextUrl.clone()
-    url.pathname = profile?.role === 'admin' ? '/admin' : '/estudiante'
+    url.pathname = (profile?.role === 'admin' || profile?.role === 'ADMIN') ? '/admin' : '/estudiante'
     return NextResponse.redirect(url)
   }
 
-  // If the user is logged in but does NOT have admin role and tries to access /admin → redirect to /estudiante
+  // If the user is logged in and tries to access /admin → allow admin and temporary visitor (read-only)
   const isAdminRoute = ADMIN_ROUTES.some((route) => pathname.startsWith(route))
   if (user && isAdminRoute) {
     const { data: profile } = await supabase
@@ -76,7 +92,13 @@ export async function updateSession(request: NextRequest) {
       .eq('id', user.id)
       .single()
 
-    if (profile?.role !== 'admin') {
+    const allowedAdminView =
+      profile?.role === 'admin' ||
+      profile?.role === 'ADMIN' ||
+      profile?.role === 'visitor' ||
+      profile?.role === 'VISITOR'
+
+    if (!allowedAdminView) {
       const url = request.nextUrl.clone()
       url.pathname = '/estudiante'
       return NextResponse.redirect(url)

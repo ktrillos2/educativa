@@ -111,7 +111,14 @@ export function Header({ session }: HeaderProps) {
           <div className="hidden lg:flex items-center gap-2">
             {session ? (
               <>
-                {session.role !== 'admin' && (
+                {(session.role === 'admin' || session.role === 'ADMIN' || session.role === 'visitor' || session.role === 'VISITOR') && (
+                  <Link href="/admin">
+                    <Button variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-white font-medium">
+                      Panel Admin
+                    </Button>
+                  </Link>
+                )}
+                {session.role !== 'admin' && session.role !== 'ADMIN' && (
                   <Link href="/estudiante/cursos">
                     <Button variant="outline" size="sm" className="border-primary text-primary hover:bg-primary hover:text-white font-medium">
                       Mi Aula
@@ -189,7 +196,14 @@ export function Header({ session }: HeaderProps) {
             <div className="flex flex-col gap-2 mt-4 px-4">
               {session ? (
                 <>
-                  {session.role !== 'admin' && (
+                  {(session.role === 'admin' || session.role === 'ADMIN' || session.role === 'visitor' || session.role === 'VISITOR') && (
+                    <Link href="/admin" onClick={() => setMobileMenuOpen(false)}>
+                      <Button variant="outline" size="sm" className="w-full bg-transparent font-medium mb-1">
+                        Panel Admin
+                      </Button>
+                    </Link>
+                  )}
+                  {session.role !== 'admin' && session.role !== 'ADMIN' && (
                     <Link href="/estudiante/cursos" onClick={() => setMobileMenuOpen(false)}>
                       <Button variant="outline" size="sm" className="w-full bg-transparent font-medium mb-1">
                         Mi Aula

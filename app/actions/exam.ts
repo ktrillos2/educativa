@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server"
 import { getSession } from "@/lib/auth"
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath } from "next/cache"
 import { getFullQuestionsForCourse } from "@/lib/exam-data"
 
@@ -9,6 +10,9 @@ export async function submitExam(courseId: string, moduleId: string, answers: Re
     const session = await getSession()
     if (!session?.userId) {
         return { error: "No autorizado. Inicia sesión para continuar." }
+    }
+    if (isVisitorRole(session.role)) {
+        return { error: VISITOR_READ_ONLY_ERROR }
     }
 
     // Calcular puntaje en el servidor usando los datos verdaderos

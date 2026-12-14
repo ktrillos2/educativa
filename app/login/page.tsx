@@ -39,11 +39,13 @@ export default function LoginPage() {
         setIsLoading(false)
       } else if (res?.success) {
         // Navegar de inmediato sin esperar toast para máxima velocidad
-        if (res.role === 'admin') {
+        if (res.role === 'admin' || res.role === 'ADMIN') {
           window.open("/admin", "_blank")
           router.push("/")
+          router.refresh()
         } else {
           router.push("/estudiante")
+          router.refresh()
         }
       }
     } catch (error) {

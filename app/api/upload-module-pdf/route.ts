@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { getSession } from "@/lib/auth"
+import { isAdminRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath } from "next/cache"
 
 /**
@@ -14,8 +15,8 @@ export async function POST(request: NextRequest) {
 
   try {
     const session = await getSession()
-    if (!session?.userId) {
-      return NextResponse.json({ error: "No autorizado." }, { status: 401 })
+    if (!session?.userId || !isAdminRole(session.role)) {
+      return NextResponse.json({ error: VISITOR_READ_ONLY_ERROR }, { status: 403 })
     }
 
     const body = await request.json()

@@ -1,6 +1,8 @@
 "use server"
 
 import { createAdminClient } from "@/utils/supabase/admin"
+import { getSession } from "@/lib/auth"
+import { isAdminRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath, unstable_noStore as noStore } from "next/cache"
 
 /** Supabase Storage bucket configured for PDF files */
@@ -68,6 +70,10 @@ async function uploadPdfToStorage(pdfFile: File, destinationPath: string): Promi
  * Keys: "info_diplomados_pdf" | "info_etdh_pdf"
  */
 export async function uploadGeneralInfoPdf(formData: FormData) {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   const type = formData.get("type") as string // "diplomados" | "etdh"
   const pdfFile = formData.get("pdf_file") as File | null
 
@@ -122,6 +128,10 @@ export async function uploadGeneralInfoPdf(formData: FormData) {
  * Key: "course_pdf_{courseId}"
  */
 export async function uploadCourseInfoPdf(formData: FormData) {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   const courseId = formData.get("course_id") as string
   const pdfFile = formData.get("pdf_file") as File | null
 
@@ -253,6 +263,10 @@ function slugify(text: string): string {
  * Deletes the course info PDF from platform_settings and storage.
  */
 export async function deleteCourseInfoPdf(courseId: string) {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   try {
     const supabase = createAdminClient()
     const slugId = slugify(courseId)
@@ -294,6 +308,10 @@ export async function deleteCourseInfoPdf(courseId: string) {
 }
 
 export async function deleteGeneralInfoPdf(type: "diplomados" | "etdh") {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   try {
     const supabase = createAdminClient()
     const keysToDelete = type === "etdh" 

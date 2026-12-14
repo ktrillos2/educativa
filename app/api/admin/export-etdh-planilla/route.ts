@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server"
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 
 export async function GET(request: Request) {
   const session = await getSession()
-  if (!session || (session.role !== "admin" && session.role !== "ADMIN")) {
+  if (!session || !canAccessAdminPanel(session.role)) {
     return new NextResponse("Unauthorized", { status: 401 })
   }
 

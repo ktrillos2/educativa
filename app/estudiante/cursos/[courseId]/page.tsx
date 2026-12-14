@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor, isVisitorRole } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { createClient } from "@/utils/supabase/server"
 import { redirect, notFound } from "next/navigation"
@@ -39,11 +40,14 @@ export default async function AulaPage(props: { params: Promise<{ courseId: stri
   const cookieStore = await cookies()
   const isMockPaid = cookieStore.get("mock_paid")?.value === "true"
 
+  const isVisitor = isVisitorRole(session.role)
+  const isStaffView = isStaffOrVisitor(session.role)
+
   // 2. Verify enrollment
   let enrollment = null
   let groupId = null
 
-  if (isMockPaid) {
+  if (isMockPaid || isStaffView) {
     enrollment = {
         user_id: session.userId,
         course_id: course.id,
@@ -106,6 +110,20 @@ export default async function AulaPage(props: { params: Promise<{ courseId: stri
       .eq("group_id", groupId)
       .order("scheduled_at", { ascending: true })
     liveClasses = classesData || []
+  } else if (!isDiplomado && isStaffView) {
+    const { data: courseGroups } = await adminSupabase
+      .from("course_groups")
+      .select("id")
+      .eq("course_id", course.id)
+    const groupIds = (courseGroups || []).map((g) => g.id)
+    if (groupIds.length > 0) {
+      const { data: classesData } = await adminSupabase
+        .from("live_classes")
+        .select("*, class_recordings(file_url)")
+        .in("group_id", groupIds)
+        .order("scheduled_at", { ascending: true })
+      liveClasses = classesData || []
+    }
   }
 
   // 4. Fetch student progress (approved exams)
@@ -344,7 +362,7 @@ export default async function AulaPage(props: { params: Promise<{ courseId: stri
           {courseModules.map((mod, index) => {
             const isFirstModule = index === 0;
             const previousModId = index > 0 ? courseModules[index - 1].id : null;
-            const isPreviousApproved = isFirstModule || (previousModId ? approvedModuleIds.has(previousModId) : false);
+            const isPreviousApproved = isStaffView || isFirstModule || (previousModId ? approvedModuleIds.has(previousModId) : false);
             const isThisApproved = approvedModuleIds.has(mod.id);
             const score = scoreMap.get(mod.id);
 

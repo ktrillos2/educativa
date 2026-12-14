@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { ExamForm } from "./exam-form"
@@ -64,11 +65,12 @@ export default async function ExamPage(props: { params: Promise<{ id: string; mo
     }
 
     const session = await getSession()
+    const isStaffView = isStaffOrVisitor(session?.role)
     const { cookies } = await import("next/headers")
     const cookieStore = await cookies()
     const isMockPaid = cookieStore.get("mock_paid")?.value === "true"
 
-    if (!isMockPaid) {
+    if (!isMockPaid && !isStaffView) {
         if (!session?.userId) {
             redirect(`/diplomados/${params.id}`)
         }

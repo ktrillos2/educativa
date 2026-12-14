@@ -1,6 +1,8 @@
 "use server"
 
 import { createAdminClient } from "@/utils/supabase/admin"
+import { getSession } from "@/lib/auth"
+import { isAdminRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 
@@ -120,6 +122,10 @@ async function processCoursePdf(pdfFile: File, courseId: string): Promise<void> 
 }
 
 export async function createCourse(formData: FormData) {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   const supabase = createAdminClient()
   
   let id = formData.get("id") as string
@@ -199,6 +205,10 @@ export async function createCourse(formData: FormData) {
 }
 
 export async function updateCourse(formData: FormData) {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   const supabase = createAdminClient()
   
   const id = formData.get("id") as string
@@ -275,6 +285,10 @@ export async function updateCourse(formData: FormData) {
 }
 
 export async function deleteCourse(id: string) {
+  const session = await getSession()
+  if (!session || !isAdminRole(session.role)) {
+    return { error: VISITOR_READ_ONLY_ERROR }
+  }
   const supabase = createAdminClient()
   const { error } = await supabase.from("courses").delete().eq("id", id)
 

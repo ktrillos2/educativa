@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { isVisitorRole } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { diplomados } from "@/lib/data"
 import { BookOpen, ChevronRight, GraduationCap, Trophy } from "lucide-react"
@@ -30,16 +31,18 @@ export default async function CursosPage() {
     .from("courses")
     .select("id, title, category, modules, module_pdfs")
 
-  if (isMockPaid && session?.userId && courses) {
-      // Add a mock enrollment for every course for testing
-      const mockEnrollments = courses.map(c => ({
-          id: `mock-${c.id}`,
+  const isVisitor = isVisitorRole(session?.role)
+
+  if ((isMockPaid || isVisitor) && session?.userId && courses) {
+      // Acceso completo de visualización a todos los cursos para visitante o modo pruebas
+      const virtualEnrollments = courses.map(c => ({
+          id: `${isVisitor ? "visitor" : "mock"}-${c.id}`,
           user_id: session.userId,
           course_id: c.id,
           payment_verified: true,
           created_at: new Date().toISOString()
       }))
-      enrollments = [...enrollments, ...mockEnrollments]
+      enrollments = [...enrollments, ...virtualEnrollments]
   }
 
   // Deduplicar inscripciones por course_id para evitar duplicados
@@ -123,8 +126,8 @@ export default async function CursosPage() {
                       {e.courseCategory && (
                         <span className="text-xs text-[oklch(0.55_0.04_145)] font-medium bg-gray-100 px-2 py-0.5 rounded-sm">{e.courseCategory}</span>
                       )}
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${e.payment_verified ? "bg-[oklch(0.30_0.10_145)]/10 text-[oklch(0.30_0.10_145)]" : "bg-[oklch(0.72_0.14_85)]/15 text-[oklch(0.50_0.14_85)]"}`}>
-                        {e.payment_verified ? "✓ Pago verificado" : "⏳ Pendiente de pago"}
+                      <span className={`text-xs px-2 py-0.5 rounded-full font-bold ${isVisitor ? "bg-amber-100 text-amber-800" : e.payment_verified ? "bg-[oklch(0.30_0.10_145)]/10 text-[oklch(0.30_0.10_145)]" : "bg-[oklch(0.72_0.14_85)]/15 text-[oklch(0.50_0.14_85)]"}`}>
+                        {isVisitor ? "Solo lectura · Visitante" : e.payment_verified ? "✓ Pago verificado" : "⏳ Pendiente de pago"}
                       </span>
                     </div>
 

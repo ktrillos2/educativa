@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 
 import { getSession } from '@/lib/auth'
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from '@/lib/roles'
 import { createClient } from '@/utils/supabase/server'
 import { getOpenpayConfig } from '@/lib/openpay'
 
@@ -9,6 +10,9 @@ export async function POST(request: Request) {
     const session = await getSession()
     if (!session?.userId) {
       return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+    }
+    if (isVisitorRole(session.role)) {
+      return NextResponse.json({ error: VISITOR_READ_ONLY_ERROR }, { status: 403 })
     }
 
     const body = await request.json()

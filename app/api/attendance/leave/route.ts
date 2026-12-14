@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { isVisitorRole } from "@/lib/roles";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -11,6 +12,9 @@ export async function POST(request: Request) {
 
     if (!session || !classId) {
       return NextResponse.json({ error: "No autorizado o faltan datos" }, { status: 400 });
+    }
+    if (isVisitorRole(session.role)) {
+      return NextResponse.json({ success: true });
     }
 
     const supabase = createAdminClient();

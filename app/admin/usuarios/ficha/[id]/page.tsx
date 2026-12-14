@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel, isStaffOrVisitor } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { redirect } from "next/navigation"
 import { MapPin, Mail, Phone, Calendar, User, Briefcase, FileImage } from "lucide-react"
@@ -13,7 +14,7 @@ export default async function FichaEstudianteMinisterioPage({
   params: Promise<{ id: string }>
 }) {
   const session = await getSession()
-  if (!session || (session.role !== 'admin' && session.role !== 'ADMIN')) {
+  if (!session || !canAccessAdminPanel(session.role)) {
     redirect("/")
   }
 
@@ -36,8 +37,8 @@ export default async function FichaEstudianteMinisterioPage({
     return <div className="p-8 text-center font-bold">Estudiante no encontrado. ID: {studentId}</div>
   }
 
-  // Los administradores no tienen ficha de estudiante
-  if (student.role === 'admin' || student.role === 'ADMIN') {
+  // Los administradores y visitantes no tienen ficha de estudiante
+  if (isStaffOrVisitor(student.role)) {
     redirect("/admin/usuarios")
   }
 

@@ -2,12 +2,16 @@
 
 import { createClient } from "@/utils/supabase/server"
 import { getSession } from "@/lib/auth"
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 
 export async function recordDownload(courseId: string, type: "CERTIFICATE" | "ACTA") {
     try {
         const session = await getSession()
         if (!session?.userId) {
             return { success: false, error: "No autorizado" }
+        }
+        if (isVisitorRole(session.role)) {
+            return { success: false, error: VISITOR_READ_ONLY_ERROR }
         }
 
         const { createAdminClient } = await import("@/utils/supabase/admin")

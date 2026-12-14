@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { redirect } from "next/navigation"
 import { CreateClassForm } from "./create-class-form"
@@ -10,7 +11,7 @@ export const revalidate = 0
 
 export default async function AdminClasesPage() {
   const session = await getSession()
-  if (!session || session.role !== "admin") {
+  if (!session || !canAccessAdminPanel(session.role)) {
     redirect("/login")
   }
 

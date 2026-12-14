@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/server"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor } from "@/lib/roles"
 import { notFound, redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Clock, MessageCircle, Pin, Shield, CheckCircle2 } from "lucide-react"
@@ -38,7 +39,7 @@ export default async function CursoTemaPage(props: { params: Promise<{ courseId:
     .eq("course_id", params.courseId)
     .maybeSingle()
 
-  if (!enrollment && session.role !== 'admin') {
+  if (!enrollment && !isStaffOrVisitor(session.role)) {
       redirect("/estudiante/cursos")
   }
 

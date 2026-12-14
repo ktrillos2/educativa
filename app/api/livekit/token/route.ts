@@ -1,6 +1,7 @@
 import { AccessToken } from "livekit-server-sdk";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,9 @@ export async function GET(request: Request) {
     const session = await getSession();
     if (!session) {
         return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    }
+    if (isVisitorRole(session.role)) {
+        return NextResponse.json({ error: VISITOR_READ_ONLY_ERROR }, { status: 403 });
     }
 
     const apiKey = process.env.LIVEKIT_API_KEY;

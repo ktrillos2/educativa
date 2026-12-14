@@ -1,5 +1,6 @@
 import { Breadcrumb } from "@/components/breadcrumb"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor } from "@/lib/roles"
 import { redirect, notFound } from "next/navigation"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
@@ -36,7 +37,7 @@ export default async function DocumentViewerPage(props: { params: Promise<{ id: 
 
     const minStudents = course.min_students ?? 15
     const enrolledCount = currentEnrollments ?? 0
-    const isReadyToStart = enrolledCount >= minStudents
+    const isReadyToStart = enrolledCount >= minStudents || isStaffOrVisitor(session.role)
 
     if (!isReadyToStart) {
         return (

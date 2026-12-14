@@ -4,6 +4,8 @@ import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
+import { isVisitorExpired, isVisitorRole } from "@/lib/roles"
+import { deleteVisitorAccount } from "@/lib/visitor-cleanup"
 
 const registerSchema = z.object({
     name: z.string().min(3, "Name must be at least 3 characters"),
@@ -104,12 +106,24 @@ export async function loginAction(data: z.infer<typeof loginSchema>) {
         // Fetch the role to allow client-side redirect to the correct dashboard
         const { data: profile } = await supabase
             .from("users")
-            .select("role")
+            .select("role, created_at")
             .eq("id", authData.user.id)
             .single()
 
+        const role = profile?.role ?? "user"
+
+        // Si es visitante temporal y ya venció su mes de permiso, cerrar sesión y eliminar cuenta
+        if (isVisitorRole(role)) {
+            const appMeta = authData.user.app_metadata as Record<string, unknown> | undefined
+            if (isVisitorExpired(appMeta, profile?.created_at ?? authData.user.created_at)) {
+                await supabase.auth.signOut().catch(() => {})
+                await deleteVisitorAccount(authData.user.id)
+                return { error: "Tu acceso temporal de visitante ha expirado y la cuenta fue eliminada." }
+            }
+        }
+
         revalidatePath("/")
-        return { success: true, role: profile?.role ?? "user" }
+        return { success: true, role }
     } catch (error: any) {
         return { error: "Failed to login" }
     }

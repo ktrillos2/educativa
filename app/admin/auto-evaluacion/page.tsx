@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { redirect } from "next/navigation"
 import AdminAutoEvalClient from "./admin-autoeval-client"
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
 
 export default async function AdminAutoEvalPage() {
   const session = await getSession()
-  if (!session || session.role !== "admin") {
-    redirect("/admin")
+  if (!session || !canAccessAdminPanel(session.role)) {
+    redirect("/estudiante")
   }
 
   const supabase = createAdminClient()

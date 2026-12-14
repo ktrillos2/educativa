@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { isAdminRole, isStaffOrVisitor } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { Users, Mail, Phone, Calendar, BookOpen, FileText, ShieldCheck, GraduationCap } from "lucide-react"
 import Link from "next/link"
@@ -24,9 +25,9 @@ export default async function AdminUsuariosPage() {
     supabase.from("progress").select("*")
   ])
 
-  // Separar estudiantes de administradores
-  const students = (allUsers || []).filter(u => u.role !== 'admin' && u.role !== 'ADMIN')
-  const admins = (allUsers || []).filter(u => u.role === 'admin' || u.role === 'ADMIN')
+  // Separar estudiantes de administradores (los visitantes temporales no se listan como estudiantes)
+  const students = (allUsers || []).filter(u => !isStaffOrVisitor(u.role))
+  const admins = (allUsers || []).filter(u => isAdminRole(u.role))
 
   const courseMap = new Map((courses || []).map(c => [c.id, c]))
   

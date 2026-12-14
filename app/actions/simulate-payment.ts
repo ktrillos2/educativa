@@ -2,6 +2,7 @@
 
 import { createAdminClient } from '@/utils/supabase/admin'
 import { getSession } from '@/lib/auth'
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from '@/lib/roles'
 import { revalidatePath } from 'next/cache'
 
 export async function simulatePayment(courseId: string) {
@@ -9,6 +10,9 @@ export async function simulatePayment(courseId: string) {
     const session = await getSession()
     if (!session?.userId) {
       return { success: false, error: 'No autenticado' }
+    }
+    if (isVisitorRole(session.role)) {
+      return { success: false, error: VISITOR_READ_ONLY_ERROR }
     }
 
     const supabase = createAdminClient()

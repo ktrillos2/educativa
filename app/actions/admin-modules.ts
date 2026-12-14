@@ -2,6 +2,7 @@
 
 import { createAdminClient } from "@/utils/supabase/admin"
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel, isAdminRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath } from "next/cache"
 import { Question, COURSE_9_QUESTIONS, FALLBACK_QUESTIONS } from "@/lib/exam-constants"
 import { extractTextFromPdfBuffer } from "@/lib/pdf-parser"
@@ -14,15 +15,22 @@ function modulePdfPath(courseId: string, moduleIndex: number) {
   return `${courseId}/modulo-${moduleIndex}.pdf`
 }
 
-export async function checkAdminSession() {
+export async function checkAdminReadSession() {
   const session = await getSession()
-  if (!session?.userId) {
+  if (!session?.userId || !canAccessAdminPanel(session.role)) {
     throw new Error("No autorizado. Inicia sesión como administrador.")
   }
 }
 
+export async function checkAdminSession() {
+  const session = await getSession()
+  if (!session?.userId || !isAdminRole(session.role)) {
+    throw new Error(VISITOR_READ_ONLY_ERROR)
+  }
+}
+
 export async function getCourseModulesData(courseId: string) {
-  await checkAdminSession()
+  await checkAdminReadSession()
   const supabase = createAdminClient()
 
   // 1. Fetch course details (including exams_data and module_pdfs columns)

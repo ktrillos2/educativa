@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { RoomServiceClient } from "livekit-server-sdk";
 import { getSession } from "@/lib/auth";
+import { canAccessAdminPanel } from "@/lib/roles";
 import { createAdminClient } from "@/utils/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const session = await getSession();
-    if (!session || session.role !== "admin") {
+    if (!session || !canAccessAdminPanel(session.role)) {
       return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     }
 

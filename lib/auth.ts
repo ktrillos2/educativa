@@ -1,4 +1,6 @@
 import { createClient } from "@/utils/supabase/server"
+import { getVisitorExpirationDate, isVisitorExpired, isVisitorRole } from "@/lib/roles"
+import { deleteVisitorAccount } from "@/lib/visitor-cleanup"
 
 export async function getSession() {
     const supabase = await createClient()
@@ -11,14 +13,35 @@ export async function getSession() {
     // Buscar el rol y otros datos extra del usuario
     const { data: profile } = await supabase
         .from("users")
-        .select("role, name")
+        .select("role, name, created_at")
         .eq("id", user.id)
         .single()
 
+    const role = profile?.role || 'user'
+
+    // Si es visitante temporal y ya venció su plazo de 30 días, cerrar sesión y eliminar cuenta
+    if (isVisitorRole(role)) {
+        const appMeta = user.app_metadata as Record<string, unknown> | undefined
+        if (isVisitorExpired(appMeta, profile?.created_at ?? user.created_at)) {
+            await supabase.auth.signOut().catch(() => {})
+            await deleteVisitorAccount(user.id)
+            return null
+        }
+
+        const expiresAt = getVisitorExpirationDate(appMeta, profile?.created_at ?? user.created_at)
+        return {
+            userId: user.id,
+            role,
+            name: profile?.name || user.email,
+            visitorExpiresAt: expiresAt ? expiresAt.toISOString() : null,
+        }
+    }
+
     return { 
         userId: user.id, 
-        role: profile?.role || 'user',
-        name: profile?.name || user.email
+        role,
+        name: profile?.name || user.email,
+        visitorExpiresAt: null as string | null,
     }
 }
 

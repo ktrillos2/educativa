@@ -3,11 +3,13 @@
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { getSession } from "@/lib/auth"
+import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from "@/lib/roles"
 import { revalidatePath } from "next/cache"
 
 export async function createTopic(title: string, content: string, category: string, courseId: string | null = null) {
     const session = await getSession()
     if (!session?.userId) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
 
@@ -42,6 +44,7 @@ export async function createTopic(title: string, content: string, category: stri
 export async function createReply(topicId: string, content: string, courseId: string | null = null) {
     const session = await getSession()
     if (!session?.userId) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
 
@@ -73,6 +76,7 @@ export async function createReply(topicId: string, content: string, courseId: st
 export async function deleteTopic(topicId: string, courseId: string | null = null) {
     const session = await getSession()
     if (!session?.userId) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     // Use admin client to allow admins to delete any topic
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
@@ -101,6 +105,7 @@ export async function deleteTopic(topicId: string, courseId: string | null = nul
 export async function deleteReply(replyId: string, topicId: string, courseId: string | null = null) {
     const session = await getSession()
     if (!session?.userId) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
     
@@ -126,6 +131,7 @@ export async function deleteReply(replyId: string, topicId: string, courseId: st
 export async function updateTopic(topicId: string, title: string, content: string, category?: string, courseId: string | null = null) {
     const session = await getSession()
     if (!session?.userId) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
 
@@ -163,6 +169,7 @@ export async function updateTopic(topicId: string, title: string, content: strin
 export async function updateReply(replyId: string, content: string, topicId: string, courseId: string | null = null) {
     const session = await getSession()
     if (!session?.userId) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
 
@@ -216,6 +223,7 @@ export async function togglePinTopic(topicId: string, currentState: boolean, cou
 export async function toggleResolveTopic(topicId: string, currentState: boolean, courseId: string) {
     const session = await getSession()
     if (!session) return { success: false, error: "No autorizado" }
+    if (isVisitorRole(session.role)) return { success: false, error: VISITOR_READ_ONLY_ERROR }
 
     const supabase = session.role === 'admin' ? createAdminClient() : await createClient()
     
@@ -238,6 +246,8 @@ export async function toggleResolveTopic(topicId: string, currentState: boolean,
 }
 
 export async function incrementTopicViews(topicId: string) {
+    const session = await getSession()
+    if (isVisitorRole(session?.role)) return
     // Para simplificar, traemos el valor actual y le sumamos 1.
     // Idealmente se usa una función RPC en Supabase para evitar race conditions,
     // pero para fines prácticos de vista es suficiente.

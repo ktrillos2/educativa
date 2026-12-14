@@ -7,6 +7,7 @@ import { EnrollButton } from "@/components/enroll-button"
 import { CoursePdfButton } from "@/components/course-pdf-button"
 import { CoursePayment } from "@/components/course-payment"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { formatPrice, toTitleCase } from "@/lib/format"
 import {
@@ -125,7 +126,7 @@ export default async function DiplomadoDetailPage(props: { params: Promise<{ id:
     const cookieStore = await cookies()
     const isMockPaid = cookieStore.get("mock_paid")?.value === "true"
 
-    if (isMockPaid) {
+    if (isMockPaid || isStaffOrVisitor(session?.role)) {
         isEnrolled = true
         paymentVerified = true
         enrollmentDate = new Date()

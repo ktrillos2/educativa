@@ -7,6 +7,7 @@ import { EnrollButton } from "@/components/enroll-button"
 import { CoursePdfButton } from "@/components/course-pdf-button"
 import { CoursePayment } from "@/components/course-payment"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { formatPrice, toTitleCase } from "@/lib/format"
@@ -55,7 +56,7 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
     const cookieStore = await cookies()
     const isMockPaid = cookieStore.get("mock_paid")?.value === "true"
 
-    if (isMockPaid) {
+    if (isMockPaid || isStaffOrVisitor(session?.role)) {
         isEnrolled = true
         paymentVerified = true
     } else if (session?.userId) {

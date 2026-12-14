@@ -1,5 +1,6 @@
 import { createAdminClient } from "@/utils/supabase/admin"
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel } from "@/lib/roles"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { MessageSquare, Users, BookOpen, Clock, Pin, Eye, Search, Hash, Filter, CheckCircle2 } from "lucide-react"
@@ -33,7 +34,7 @@ const categoryColors: Record<string, string> = {
 export default async function AdminForosPage(props: { searchParams: Promise<{ q?: string; scope?: string; course?: string }> }) {
   const searchParams = await props.searchParams
   const session = await getSession()
-  if (!session || session.role !== "admin") {
+  if (!session || !canAccessAdminPanel(session.role)) {
     redirect("/login")
   }
 
