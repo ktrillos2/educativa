@@ -37,6 +37,8 @@ export function DeleteForumAction({
 
     return (
         <button 
+            type="button"
+            data-visitor-lock="true"
             onClick={handleDelete}
             disabled={loading}
             className="text-red-400 hover:text-red-600 hover:bg-red-50 p-1.5 rounded transition-colors"

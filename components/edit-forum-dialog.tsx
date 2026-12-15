@@ -57,6 +57,7 @@ export function EditForumDialog({
     <>
       <button
         type="button"
+        data-visitor-lock="true"
         onClick={() => setIsOpen(true)}
         className="text-gray-400 hover:text-blue-600 hover:bg-blue-50 p-1.5 rounded transition-colors"
         title={type === "topic" ? "Editar tema" : "Editar respuesta"}

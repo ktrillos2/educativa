@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor, isVisitorRole } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { Award, Download, ArrowLeft, FileSpreadsheet } from "@/components/ui/icons"
@@ -40,7 +41,8 @@ export default async function CertificatePage(props: { params: Promise<{ id: str
     redirect(`/formacion-academica/${courseId}`)
   }
 
-  const isAdmin = session.role === "admin"
+  const isAdmin = isStaffOrVisitor(session.role)
+  const isVisitor = isVisitorRole(session.role)
   const supabase = isAdmin ? createAdminClient() : supabaseUser
 
   // Obtener diplomado desde Supabase

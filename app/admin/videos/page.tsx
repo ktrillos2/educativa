@@ -139,6 +139,7 @@ function VideoUploader({
         {preview && (
           <button
             type="button"
+            data-visitor-lock="true"
             onClick={handleRemove}
             className="text-red-500 hover:text-red-700 flex items-center gap-1 text-xs font-medium transition-colors"
           >
@@ -163,6 +164,7 @@ function VideoUploader({
         /* Zona de carga */
         <button
           type="button"
+          data-visitor-lock="true"
           onClick={() => inputRef.current?.click()}
           disabled={uploadState === "uploading"}
           className="w-full border-2 border-dashed border-[oklch(0.75_0.08_145)] rounded-xl p-8 flex flex-col items-center gap-3 text-center hover:border-[oklch(0.45_0.12_145)] hover:bg-[oklch(0.97_0.02_145)] transition-colors disabled:opacity-60 disabled:cursor-not-allowed"

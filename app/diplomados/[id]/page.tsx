@@ -167,6 +167,7 @@ export default async function DiplomadoDetailPage(props: { params: Promise<{ id:
         completedModules = progressCheck?.length || 0;
     }
 
+    const isStaffView = isStaffOrVisitor(session?.role)
     const totalModules = course.modules || 1;
     const isEligibleForCert = totalModules > 0 && (completedModules / totalModules) >= 0.8;
 
@@ -371,12 +372,22 @@ export default async function DiplomadoDetailPage(props: { params: Promise<{ id:
                                                 <h4 className="font-bold mb-3 group-hover:text-primary transition-colors">{mod.title}</h4>
                                                 
                                                 {isEnrolled && !isExpired ? (
-                                                    <Link 
-                                                        href={`/estudiante/cursos/${course.id}`}
-                                                        className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:underline"
-                                                    >
-                                                        <BookOpen className="w-3 h-3" /> Ir al Aula Virtual
-                                                    </Link>
+                                                    <div className="flex flex-wrap items-center gap-3">
+                                                        <Link 
+                                                            href={`/estudiante/cursos/${course.id}`}
+                                                            className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:underline"
+                                                        >
+                                                            <BookOpen className="w-3 h-3" /> Ir al Aula Virtual
+                                                        </Link>
+                                                        {isStaffView && mod.fileExists && (
+                                                            <Link
+                                                                href={`/diplomados/${course.id}/vista/${mod.docName}`}
+                                                                className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline"
+                                                            >
+                                                                Ver PDF del Módulo
+                                                            </Link>
+                                                        )}
+                                                    </div>
                                                 ) : isEnrolled && isExpired ? (
                                                     <p className="text-[10px] text-red-600 font-bold">Tiempo expirado</p>
                                                 ) : !session ? (
@@ -427,12 +438,22 @@ export default async function DiplomadoDetailPage(props: { params: Promise<{ id:
                                                 <h4 className="font-bold mb-3 group-hover:text-secondary transition-colors">Test de Unidad</h4>
                                                 
                                                 {isEnrolled && !isExpired && paymentVerified ? (
-                                                    <Link 
-                                                        href={`/estudiante/cursos/${course.id}`}
-                                                        className="inline-flex items-center gap-2 text-xs font-bold text-secondary hover:underline"
-                                                    >
-                                                        <Award className="w-3 h-3" /> Ir al Aula Virtual
-                                                    </Link>
+                                                    <div className="flex flex-wrap items-center gap-3">
+                                                        <Link 
+                                                            href={`/estudiante/cursos/${course.id}`}
+                                                            className="inline-flex items-center gap-2 text-xs font-bold text-secondary hover:underline"
+                                                        >
+                                                            <Award className="w-3 h-3" /> Ir al Aula Virtual
+                                                        </Link>
+                                                        {isStaffView && (
+                                                            <Link
+                                                                href={`/diplomados/${course.id}/exam/${mod.id}`}
+                                                                className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                                                            >
+                                                                Ver Evaluación
+                                                            </Link>
+                                                        )}
+                                                    </div>
                                                 ) : isEnrolled && !isExpired && !paymentVerified ? (
                                                     <p className="text-[10px] text-amber-600 font-bold">Pago requerido para acceder</p>
                                                 ) : isEnrolled && isExpired ? (
@@ -497,7 +518,7 @@ export default async function DiplomadoDetailPage(props: { params: Promise<{ id:
                             </Accordion>
 
                             {/* Completion Section */}
-                            {isEnrolled && paymentVerified && isEligibleForCert && (
+                            {isEnrolled && paymentVerified && (isEligibleForCert || isStaffView) && (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     whileInView={{ opacity: 1, scale: 1 }}
@@ -507,14 +528,20 @@ export default async function DiplomadoDetailPage(props: { params: Promise<{ id:
                                     <div className="w-16 h-16 bg-primary/10 text-primary flex items-center justify-center mx-auto mb-6">
                                         <CheckCircle className="w-8 h-8" />
                                     </div>
-                                    <h3 className="text-2xl font-bold mb-4">Certificación Disponible</h3>
-                                    <p className="text-muted-foreground mb-8 max-w-lg mx-auto">Has completado los requisitos de este diplomado. Ya puedes descargar tu certificado oficial y acta de finalización.</p>
+                                    <h3 className="text-2xl font-bold mb-4">
+                                      {isStaffView ? "Certificación (Vista de Revisión)" : "Certificación Disponible"}
+                                    </h3>
+                                    <p className="text-muted-foreground mb-8 max-w-lg mx-auto">
+                                      {isStaffView
+                                        ? "En modo de revisión puedes visualizar la plantilla oficial del certificado y el acta académica de este diplomado."
+                                        : "Has completado los requisitos de este diplomado. Ya puedes descargar tu certificado oficial y acta de finalización."}
+                                    </p>
                                     <Link href={`/diplomados/${course.id}/certificado`} className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-bold text-white bg-primary hover:bg-primary/90 shadow-xl hover:shadow-primary/30 transition-all hover:-translate-y-1">
-                                        Descargar Certificado <ChevronRight className="ml-2 w-5 h-5" />
+                                        {isStaffView ? "Vista Previa del Certificado" : "Descargar Certificado"} <ChevronRight className="ml-2 w-5 h-5" />
                                     </Link>
                                 </motion.div>
                             )}
-                            {isEnrolled && paymentVerified && !isEligibleForCert && !isExpired && (
+                            {isEnrolled && paymentVerified && !isEligibleForCert && !isStaffView && !isExpired && (
                                 <motion.div
                                     initial={{ opacity: 0, scale: 0.95 }}
                                     whileInView={{ opacity: 1, scale: 1 }}

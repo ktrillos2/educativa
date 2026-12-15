@@ -61,6 +61,7 @@ export function EnrollButton({
         <Button 
             variant="secondary"
             size="lg" 
+            data-visitor-lock="true"
             onClick={handleEnroll} 
             disabled={loading}
             className="w-full sm:w-auto font-bold text-base sm:text-lg text-white"

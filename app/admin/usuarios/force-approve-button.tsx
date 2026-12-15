@@ -33,6 +33,8 @@ export function ForceApproveButton({
 
     return (
         <button 
+            type="button"
+            data-visitor-lock="true"
             onClick={handleApprove}
             disabled={loading}
             className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide border flex items-center gap-1 cursor-pointer transition-colors

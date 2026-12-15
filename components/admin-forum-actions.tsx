@@ -74,6 +74,8 @@ export function AdminForumActions({
     return (
         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             <button
+                type="button"
+                data-visitor-lock="true"
                 onClick={handlePin}
                 disabled={loading}
                 title={isPinned ? "Desfijar tema" : "Fijar tema arriba"}
@@ -86,6 +88,8 @@ export function AdminForumActions({
 
             {courseId && (
                 <button
+                    type="button"
+                    data-visitor-lock="true"
                     onClick={handleResolve}
                     disabled={loading}
                     title={isResolved ? "Marcar como pendiente" : "Marcar como resuelto"}
@@ -109,6 +113,8 @@ export function AdminForumActions({
             )}
 
             <button
+                type="button"
+                data-visitor-lock="true"
                 onClick={handleDelete}
                 disabled={loading}
                 title="Eliminar tema"

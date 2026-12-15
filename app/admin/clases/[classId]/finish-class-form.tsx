@@ -148,6 +148,7 @@ export function FinishClassForm({ classId, courseId }: { classId: string, course
         
         <button
           type="button"
+          data-visitor-lock="true"
           disabled={loading}
           onClick={handleFinishWithoutRecording}
           className="w-full bg-transparent border-2 border-red-200 text-red-600 font-bold py-2 rounded-md hover:bg-red-50 transition-colors flex justify-center items-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed text-sm"

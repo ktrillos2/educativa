@@ -139,7 +139,7 @@ export default async function ComunidadPage(props: { searchParams: Promise<{ q?:
         {/* Sidebar (Filtros) */}
         <div className="w-full md:w-64 flex-shrink-0 space-y-4">
             {/* Buscador */}
-            <form className="relative">
+            <form data-visitor-allow="true" className="relative">
                 <input 
                     type="text"
                     name="q"

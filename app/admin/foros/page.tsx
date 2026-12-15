@@ -198,7 +198,7 @@ export default async function AdminForosPage(props: { searchParams: Promise<{ q?
         </div>
 
         {/* Buscador e Identificador de Curso */}
-        <form className="flex items-center gap-3 w-full md:w-auto">
+        <form data-visitor-allow="true" className="flex items-center gap-3 w-full md:w-auto">
           {coursesList.length > 0 && (
             <AdminCourseSelect 
               coursesList={coursesList} 

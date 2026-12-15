@@ -43,6 +43,8 @@ export function ForumModerationActions({
             {/* Solo admins pueden fijar */}
             {isAdmin && (
                 <button 
+                    type="button"
+                    data-visitor-lock="true"
                     onClick={handlePin}
                     disabled={loadingPin}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border ${
@@ -59,6 +61,8 @@ export function ForumModerationActions({
             {/* Admins o dueños pueden marcar como resuelto (Solo si es foro académico - curso existe) */}
             {courseId && (isAdmin || isAuthor) && (
                 <button 
+                    type="button"
+                    data-visitor-lock="true"
                     onClick={handleResolve}
                     disabled={loadingResolve}
                     className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors border ${

@@ -73,6 +73,7 @@ export function CoursePayment({ courseId, programName, price, compact = true }: 
 
         <Button 
           variant="secondary"
+          data-visitor-lock="true"
           onClick={handlePaymentClick}
           disabled={loading}
           className="w-full py-3 px-4 font-bold text-sm sm:text-base text-white flex items-center justify-center gap-2"
@@ -103,6 +104,7 @@ export function CoursePayment({ courseId, programName, price, compact = true }: 
 
       <Button 
         variant="secondary"
+        data-visitor-lock="true"
         onClick={handlePaymentClick}
         disabled={loading}
         className="w-full py-3.5 px-4 font-bold text-sm sm:text-base text-white flex items-center justify-center gap-3 h-auto"

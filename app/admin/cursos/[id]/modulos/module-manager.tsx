@@ -396,6 +396,8 @@ export function ModuleManager({
             <Eye className="w-4 h-4" /> Vista Previa
           </Link>
           <button
+            type="button"
+            data-visitor-lock="true"
             onClick={handleSaveAll}
             disabled={isPending}
             className="px-6 py-2.5 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20 disabled:opacity-50"
@@ -534,6 +536,8 @@ export function ModuleManager({
           <div className="flex gap-2">
             {modulesCount > 1 && (
               <button
+                type="button"
+                data-visitor-lock="true"
                 onClick={handleRemoveModule}
                 className="px-3.5 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 font-bold text-xs flex items-center gap-1.5 transition-colors"
               >
@@ -541,6 +545,8 @@ export function ModuleManager({
               </button>
             )}
             <button
+              type="button"
+              data-visitor-lock="true"
               onClick={handleAddModule}
               className="px-3.5 py-1.5 rounded-lg bg-secondary/10 text-secondary border border-secondary/20 hover:bg-secondary/20 font-bold text-xs flex items-center gap-1.5 transition-colors"
             >
@@ -594,6 +600,8 @@ export function ModuleManager({
                             <Eye className="w-3 h-3" />
                           </a>
                           <button
+                            type="button"
+                            data-visitor-lock="true"
                             onClick={(e) => { e.stopPropagation(); handleDeletePdf("content", mNum); }}
                             className={`p-0.5 rounded transition-colors ${isSelected ? "bg-red-500/20 hover:bg-red-500/40 text-red-100" : "bg-red-100 hover:bg-red-200 text-red-600"}`}
                             title="Eliminar PDF de Contenido"
@@ -622,6 +630,8 @@ export function ModuleManager({
                             <Eye className="w-3 h-3" />
                           </a>
                           <button
+                            type="button"
+                            data-visitor-lock="true"
                             onClick={(e) => { e.stopPropagation(); handleDeletePdf("exam", mNum); }}
                             className={`p-0.5 rounded transition-colors ${isSelected ? "bg-red-500/20 hover:bg-red-500/40 text-red-100" : "bg-red-100 hover:bg-red-200 text-red-600"}`}
                             title="Eliminar PDF de Evaluación"
@@ -726,6 +736,8 @@ export function ModuleManager({
 
               <div className="flex items-center gap-2">
                 <button
+                  type="button"
+                  data-visitor-lock="true"
                   onClick={handleAddQuestion}
                   className="px-3.5 py-1.5 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 font-bold text-xs flex items-center gap-1.5 transition-colors"
                 >
@@ -740,6 +752,8 @@ export function ModuleManager({
                 <HelpCircle className="w-10 h-10 mx-auto mb-2 opacity-30" />
                 <p className="text-sm">No hay preguntas para este módulo.</p>
                 <button
+                  type="button"
+                  data-visitor-lock="true"
                   onClick={handleAddQuestion}
                   className="mt-3 text-xs font-bold text-primary hover:underline"
                 >
@@ -758,6 +772,8 @@ export function ModuleManager({
                         Pregunta #{qIdx + 1}
                       </span>
                       <button
+                        type="button"
+                        data-visitor-lock="true"
                         onClick={() => handleDeleteQuestion(qIdx)}
                         className="text-red-500 hover:text-red-700 p-1 rounded hover:bg-red-50 transition-colors"
                         title="Eliminar pregunta"
@@ -793,6 +809,7 @@ export function ModuleManager({
                           <div key={optIdx} className="flex items-center gap-2">
                             <button
                               type="button"
+                              data-visitor-lock="true"
                               onClick={() => handleQuestionChange(qIdx, "correct", optIdx)}
                               className={`w-7 h-7 rounded-full font-bold text-xs flex items-center justify-center transition-all ${
                                 isCorrect
@@ -852,6 +869,8 @@ export function ModuleManager({
                 {/* Botón de Guardar Inferior */}
                 <div className="mt-8 pt-6 border-t border-[oklch(0.88_0.04_145)] flex justify-end">
                   <button
+                    type="button"
+                    data-visitor-lock="true"
                     onClick={handleSaveAll}
                     disabled={isPending}
                     className="px-6 py-2.5 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary/90 transition-colors flex items-center gap-2 shadow-md shadow-primary/20 disabled:opacity-50"

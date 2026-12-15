@@ -150,7 +150,7 @@ export default async function AulaPage(props: { params: Promise<{ courseId: stri
     const ts = modulePdfs[`mod-${i + 1}`]
     const docName = ts && ts !== true ? `Modulo ${i + 1} - ${course.id} - ${ts}.pdf` : `Modulo ${i + 1} - ${course.id}.pdf`
     const fileExists = Boolean(modulePdfs[`mod-${i + 1}`])
-    const examExists = !!(examsData && examsData[`mod-${i + 1}`] && examsData[`mod-${i + 1}`].length > 0)
+    const examExists = !!(examsData && examsData[`mod-${i + 1}`] && examsData[`mod-${i + 1}`].length > 0) || (course.id === "gestion-presupuesto-publico" && i < 4)
     return { id: `mod-${i + 1}`, index: i, title: `Módulo ${i + 1}`, docName, fileExists, examExists }
   })
 
@@ -326,7 +326,7 @@ export default async function AulaPage(props: { params: Promise<{ courseId: stri
                           Se abre a las {fifteenMinsBefore.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}
                         </div>
                       ) : (
-                        <Link href={`/diplomados/${course.id}/clase/${cls.id}`}
+                        <Link href={`/formacion-academica/${course.id}/clase/${cls.id}`}
                           className="w-full text-center py-2 text-sm font-bold bg-primary text-white hover:bg-primary/90 transition-colors rounded-lg flex justify-center items-center gap-2">
                           <PlayCircle className="w-4 h-4" /> Entrar a la Sala
                         </Link>
@@ -493,6 +493,38 @@ export default async function AulaPage(props: { params: Promise<{ courseId: stri
       </>
       )}
       </>
+      )}
+
+      {/* Accesos rápidos de revisión para visitante / administrador */}
+      {isStaffView && (
+        <div className="bg-white rounded-xl border border-[oklch(0.88_0.04_145)] p-5 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-sm font-bold text-[oklch(0.25_0.10_145)]">Documentos y Evaluación Final del Programa</p>
+            <p className="text-xs text-[oklch(0.55_0.04_145)]">Inspecciona en modo lectura los modelos de certificación, acta e instrumentos.</p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={isDiplomado ? `/diplomados/${course.id}/certificado` : `/formacion-academica/${course.id}/certificado`}
+              className="px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold hover:bg-primary/90 transition-colors"
+            >
+              Vista Previa Certificado
+            </Link>
+            <Link
+              href={isDiplomado ? `/diplomados/${course.id}/acta` : `/formacion-academica/${course.id}/acta`}
+              className="px-4 py-2 rounded-lg border border-primary text-primary text-xs font-bold hover:bg-primary/5 transition-colors"
+            >
+              Vista Previa Acta
+            </Link>
+            {!isDiplomado && (
+              <Link
+                href={`/formacion-academica/${course.id}/auto-evaluacion`}
+                className="px-4 py-2 rounded-lg bg-[#006838] text-white text-xs font-bold hover:bg-[#00522c] transition-colors"
+              >
+                Ver Autoevaluación
+              </Link>
+            )}
+          </div>
+        </div>
       )}
 
       {/* Footer branding */}

@@ -24,6 +24,7 @@ export function AdminCourseSelect({ coursesList, selectedCourseId, activeScope, 
 
   return (
     <select
+      data-visitor-allow="true"
       value={selectedCourseId}
       onChange={handleChange}
       className="px-3 py-2 border border-[oklch(0.88_0.04_145)] rounded-lg text-xs font-medium bg-white focus:outline-none"

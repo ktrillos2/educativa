@@ -134,7 +134,7 @@ export default function AdminAutoEvalClient({
       </div>
 
       {/* Controles de Búsqueda y Filtros */}
-      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex flex-col md:flex-row gap-4 justify-between items-center">
+      <div data-visitor-allow="true" className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 flex flex-col md:flex-row gap-4 justify-between items-center">
         <div className="relative w-full md:w-96">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-gray-400" />
           <input
@@ -227,6 +227,7 @@ export default function AdminAutoEvalClient({
                         <td className="py-4 px-4 text-center">
                           <button
                             type="button"
+                            data-visitor-allow="true"
                             onClick={() => setExpandedId(isExpanded ? null : item.id)}
                             className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:text-emerald-900 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-md transition-colors cursor-pointer"
                           >

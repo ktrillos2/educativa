@@ -29,7 +29,7 @@ export default async function CursosPage() {
   // Cursos desde la base de datos
   const { data: courses } = await supabase
     .from("courses")
-    .select("id, title, category, modules, module_pdfs")
+    .select("id, title, type, category, modules, module_pdfs")
 
   const isVisitor = isVisitorRole(session?.role)
 
@@ -88,6 +88,7 @@ export default async function CursosPage() {
     return { 
       ...e, 
       courseTitle: courseTitle ?? `Diplomado (${e.course_id})`, 
+      courseType: (course as any)?.type || "diplomado",
       courseCategory: course?.category ?? "Gestión",
       completedModules,
       totalModules,
@@ -148,12 +149,12 @@ export default async function CursosPage() {
                   </div>
                 </div>
                 <div className="flex-shrink-0 md:ml-4 flex flex-col sm:flex-row gap-3">
-                  {(e.progressPercent >= 80 || e.completedModules >= 4) && (
+                  {(isVisitor || e.progressPercent >= 80 || e.completedModules >= 4) && (
                     <span
                       className="inline-flex"
                     >
                       <a
-                        href={`/diplomados/${e.course_id}/certificado`}
+                        href={`${e.courseType === "etdh" ? "/formacion-academica" : "/diplomados"}/${e.course_id}/certificado`}
                         className={`inline-flex items-center justify-center gap-2 text-sm font-bold px-5 py-2.5 rounded-md transition-colors ${
                           e.payment_verified
                             ? "bg-[oklch(0.30_0.10_145)]/10 text-[oklch(0.30_0.10_145)] hover:bg-[oklch(0.30_0.10_145)]/20"
@@ -161,7 +162,7 @@ export default async function CursosPage() {
                         }`}
                       >
                         <GraduationCap className="w-4 h-4" />
-                        {e.payment_verified ? "Ver Certificado" : "Pagar Certificado"}
+                        {isVisitor ? "Ver Certificado" : e.payment_verified ? "Ver Certificado" : "Pagar Certificado"}
                       </a>
                     </span>
                   )}

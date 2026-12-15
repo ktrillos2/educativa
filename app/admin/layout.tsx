@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { ShieldCheck } from "lucide-react"
 import { SidebarNav } from "@/components/sidebar-nav"
 import { VisitorBanner } from "@/components/visitor-banner"
+import { VisitorReadOnlyGuard } from "@/components/visitor-read-only-guard"
 import { canAccessAdminPanel, isAdminRole, isVisitorRole } from "@/lib/roles"
 import { cleanupExpiredVisitors } from "@/lib/visitor-cleanup"
 
@@ -56,7 +57,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         {/* ── Main content ── */}
         <main className="flex-1 animate-fade-in">
           {isVisitor && <VisitorBanner currentArea="admin" expiresAt={session.visitorExpiresAt} />}
-          {children}
+          <VisitorReadOnlyGuard enabled={isVisitor}>{children}</VisitorReadOnlyGuard>
         </main>
       </div>
     </div>

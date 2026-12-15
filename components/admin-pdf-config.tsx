@@ -159,6 +159,7 @@ function PdfUploadCard({ section }: { section: PdfSection }) {
                 <span className="text-[11px] font-bold text-red-200">¿Eliminar?</span>
                 <button
                   type="button"
+                  data-visitor-lock="true"
                   onClick={handleDelete}
                   disabled={isDeleting}
                   className="px-2 py-0.5 rounded bg-red-600 text-white font-bold text-xs hover:bg-red-700 transition-colors disabled:opacity-50"
@@ -176,6 +177,7 @@ function PdfUploadCard({ section }: { section: PdfSection }) {
             ) : (
               <button
                 type="button"
+                data-visitor-lock="true"
                 onClick={() => setConfirmDelete(true)}
                 className="inline-flex items-center gap-1 text-xs font-bold bg-red-500/20 hover:bg-red-500/30 text-red-200 px-2.5 py-1 rounded-full border border-red-400/30 transition-colors"
                 title="Eliminar PDF"
@@ -404,6 +406,7 @@ function CoursePdfUploadCard({
                 <span className="text-red-200 font-medium px-1">¿Eliminar?</span>
                 <button
                   type="button"
+                  data-visitor-lock="true"
                   onClick={handleDeleteCoursePdf}
                   disabled={isDeleting}
                   className="bg-red-600 hover:bg-red-700 text-white font-bold px-2 py-0.5 rounded-full transition-colors disabled:opacity-50"
@@ -422,6 +425,7 @@ function CoursePdfUploadCard({
             ) : (
               <button
                 type="button"
+                data-visitor-lock="true"
                 onClick={() => setShowDeleteConfirm(true)}
                 disabled={isDeleting}
                 className="inline-flex items-center gap-1 text-xs font-bold bg-red-500/20 hover:bg-red-500/30 text-red-200 px-2.5 py-1 rounded-full border border-red-400/30 transition-colors disabled:opacity-50"

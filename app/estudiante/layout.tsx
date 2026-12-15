@@ -4,6 +4,7 @@ import { redirect } from "next/navigation"
 import { GraduationCap } from "lucide-react"
 import { SidebarNav } from "@/components/sidebar-nav"
 import { VisitorBanner } from "@/components/visitor-banner"
+import { VisitorReadOnlyGuard } from "@/components/visitor-read-only-guard"
 import { isVisitorRole } from "@/lib/roles"
 
 export default async function EstudianteLayout({ children }: { children: React.ReactNode }) {
@@ -43,7 +44,7 @@ export default async function EstudianteLayout({ children }: { children: React.R
         {/* ── Main content ── */}
         <main className="flex-1 animate-fade-in">
           {isVisitor && <VisitorBanner currentArea="estudiante" expiresAt={session.visitorExpiresAt} />}
-          {children}
+          <VisitorReadOnlyGuard enabled={isVisitor}>{children}</VisitorReadOnlyGuard>
         </main>
       </div>
     </div>

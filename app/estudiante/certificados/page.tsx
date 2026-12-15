@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { isVisitorRole } from "@/lib/roles"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { diplomados } from "@/lib/data"
 import { Award, ChevronRight, GraduationCap } from "lucide-react"
@@ -12,9 +13,11 @@ export default async function CertificadosPage(
   const supabase = createAdminClient()
   const searchParams = await props.searchParams
 
+  const isVisitor = isVisitorRole(session?.role)
+
   // Verificar si venimos de Openpay (fallback si el webhook no llega rápido o en localhost)
   // Openpay devuelve a esta URL agregando el parámetro ?id=trx_...
-  if (searchParams?.id) {
+  if (searchParams?.id && !isVisitor) {
     // Openpay pasa su propio 'id' de transacción. Como no tenemos webhooks en local, 
     // buscamos la orden PENDIENTE más reciente del usuario y la marcamos como pagada.
     const { data: order } = await supabase
@@ -34,27 +37,37 @@ export default async function CertificadosPage(
     redirect("/estudiante/certificados")
   }
 
-  // Inscripciones reales del estudiante donde el pago esté verificado
-  const { data: enrollments } = await supabase
-    .from("enrollments")
-    .select("*")
-    .eq("user_id", session?.userId ?? "")
-    .eq("payment_verified", true)
-
   const { data: dbCourses } = await supabase
     .from("courses")
-    .select("id, title, category, modules")
+    .select("id, title, type, category, modules")
 
-  const validEnrollments = (enrollments ?? []).filter(e => 
-    dbCourses?.some((c) => String(c.id) === String(e.course_id)) || 
-    diplomados.some((d) => String(d.id) === String(e.course_id))
-  )
+  // Inscripciones reales del estudiante donde el pago esté verificado (o todos los cursos en modo visitante)
+  let enrichedEnrollments: any[] = []
+  if (isVisitor) {
+    enrichedEnrollments = (dbCourses ?? []).map((c) => ({
+      id: `visitor-${c.id}`,
+      course_id: c.id,
+      courseType: c.type || "diplomado",
+      courseTitle: c.title,
+    }))
+  } else {
+    const { data: enrollments } = await supabase
+      .from("enrollments")
+      .select("*")
+      .eq("user_id", session?.userId ?? "")
+      .eq("payment_verified", true)
 
-  const enrichedEnrollments = validEnrollments.map((e) => {
-    const course = dbCourses?.find((c) => String(c.id) === String(e.course_id)) || diplomados.find((d) => String(d.id) === String(e.course_id))
-    const courseTitle = course?.title || e.course_id
-    return { ...e, courseTitle: courseTitle ?? `Diplomado (${e.course_id})` }
-  })
+    const validEnrollments = (enrollments ?? []).filter(e => 
+      dbCourses?.some((c) => String(c.id) === String(e.course_id)) || 
+      diplomados.some((d) => String(d.id) === String(e.course_id))
+    )
+
+    enrichedEnrollments = validEnrollments.map((e) => {
+      const course = dbCourses?.find((c) => String(c.id) === String(e.course_id)) || diplomados.find((d) => String(d.id) === String(e.course_id))
+      const courseTitle = course?.title || e.course_id
+      return { ...e, courseType: (course as any)?.type || "diplomado", courseTitle: courseTitle ?? `Diplomado (${e.course_id})` }
+    })
+  }
 
   // We should also theoretically check progress, but for this view we can just show the ones with payment_verified
   // or link them to the certificate page where it validates progress.
@@ -83,7 +96,7 @@ export default async function CertificadosPage(
                     <p className="text-sm font-medium text-[oklch(0.30_0.10_145)]">{e.courseTitle}</p>
                   </div>
                 </div>
-                <Link href={`/diplomados/${e.course_id}/certificado`} className="text-[oklch(0.30_0.10_145)] hover:underline flex items-center gap-1 text-sm font-medium">
+                <Link href={`${e.courseType === "etdh" ? "/formacion-academica" : "/diplomados"}/${e.course_id}/certificado`} className="text-[oklch(0.30_0.10_145)] hover:underline flex items-center gap-1 text-sm font-medium">
                   Ver Estado <ChevronRight className="w-4 h-4" />
                 </Link>
               </div>

@@ -4,6 +4,8 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle, Award } from '@/components/ui/icons';
 import { getSession } from '@/lib/auth';
+import { isVisitorRole } from '@/lib/roles';
+import { VisitorReadOnlyGuard } from '@/components/visitor-read-only-guard';
 import { createAdminClient } from '@/utils/supabase/admin';
 
 export const dynamic = 'force-dynamic';
@@ -21,6 +23,7 @@ export default async function AutoEvaluationPage(props: {
   const programId = decodeURIComponent(rawParams.id);
 
   const session = await getSession();
+  const isVisitor = isVisitorRole(session?.role);
   let existingEval = null;
 
   if (session?.userId) {
@@ -83,7 +86,14 @@ export default async function AutoEvaluationPage(props: {
           </div>
         </div>
       ) : (
-        <AutoEvaluationForm programId={programId} />
+        <VisitorReadOnlyGuard enabled={isVisitor}>
+          {isVisitor && (
+            <div className="max-w-4xl mx-auto mb-6 p-4 bg-amber-50 text-amber-900 border border-amber-300 rounded-lg text-sm font-medium">
+              Modo Visitante (Solo Lectura): puedes revisar todas las preguntas del instrumento de autoevaluación, pero no se pueden marcar ni enviar respuestas.
+            </div>
+          )}
+          <AutoEvaluationForm programId={programId} />
+        </VisitorReadOnlyGuard>
       )}
 
       <footer className="text-center py-8 text-sm mt-16 border-t border-gray-200">

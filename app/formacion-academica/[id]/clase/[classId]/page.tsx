@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth"
+import { isAdminRole, isStaffOrVisitor, isVisitorRole } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { redirect } from "next/navigation"
 import { LiveClassRoom } from "@/components/live-class-room"
@@ -45,8 +46,12 @@ export default async function LiveClassPage(props: { params: Promise<{ id: strin
     }
   }
 
-  // If not admin, verify enrollment and group
-  if (session.role !== "admin") {
+  const isAdmin = isAdminRole(session.role)
+  const isVisitor = isVisitorRole(session.role)
+  const isStaffView = isStaffOrVisitor(session.role)
+
+  // If not admin/visitor, verify enrollment and group
+  if (!isStaffView) {
     const { data: enrollment } = await supabase
       .from("enrollments")
       .select("group_id")
@@ -105,9 +110,14 @@ export default async function LiveClassPage(props: { params: Promise<{ id: strin
               <h1 className="text-xl font-bold">{liveClass.title}</h1>
               <p className="text-sm opacity-80">{liveClass.description || "Clase en vivo"}</p>
             </div>
-            {session.role === "admin" && (
+            {isAdmin && (
               <span className="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full border border-white/30">
                 MODO PROFESOR
+              </span>
+            )}
+            {isVisitor && (
+              <span className="bg-amber-400/20 text-amber-100 text-xs font-bold px-3 py-1 rounded-full border border-amber-300/40">
+                MODO VISITANTE (SOLO LECTURA)
               </span>
             )}
           </div>
@@ -137,9 +147,25 @@ export default async function LiveClassPage(props: { params: Promise<{ id: strin
                   </div>
                 )}
               </div>
+            ) : isVisitor ? (
+              <div className="flex flex-col items-center justify-center py-20 text-center max-w-2xl mx-auto px-6">
+                <div className="w-16 h-16 bg-amber-100 text-amber-700 flex items-center justify-center rounded-full mb-6">
+                  <Video className="w-8 h-8" />
+                </div>
+                <h2 className="text-2xl font-bold mb-3 text-white">Vista Previa de Sala en Vivo (Solo Lectura)</h2>
+                <p className="text-white/75 mb-4 text-sm">
+                  Esta clase está programada para transmisión en vivo mediante LiveKit. El rol de visitante temporal no puede conectarse ni transmitir audio/video en salas activas; una vez finalizada, podrás ver su grabación aquí.
+                </p>
+                <Link
+                  href={`/estudiante/cursos/${params.id}`}
+                  className="bg-primary text-white font-bold px-6 py-3 rounded-lg hover:bg-primary/90 transition-colors text-sm"
+                >
+                  Volver al Aula Virtual
+                </Link>
+              </div>
             ) : (
               <>
-                {session.role === "admin" && (
+                {isAdmin && (
                   <ScreenRecorder classId={liveClass.id} courseId={params.id} />
                 )}
                 <LiveClassRoom 

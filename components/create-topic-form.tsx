@@ -50,6 +50,8 @@ export function CreateTopicForm({
     if (!isOpen) {
         return (
             <button 
+                type="button"
+                data-visitor-lock="true"
                 onClick={() => setIsOpen(true)}
                 className="bg-[oklch(0.35_0.10_145)] hover:bg-[oklch(0.30_0.10_145)] text-white px-4 py-2 rounded-lg font-bold flex items-center gap-2 transition-colors text-sm"
             >

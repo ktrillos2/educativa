@@ -584,6 +584,7 @@ export function AdminReportesClient({ users, enrollments, courses }: Props) {
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-[oklch(0.55_0.04_145)]" />
               <input
                 type="text"
+                data-visitor-allow="true"
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Buscar por estudiante, documento o correo..."
@@ -594,6 +595,7 @@ export function AdminReportesClient({ users, enrollments, courses }: Props) {
             {/* Course select filter */}
             <div className="relative min-w-[200px]">
               <select
+                data-visitor-allow="true"
                 value={courseFilter}
                 onChange={e => setCourseFilter(e.target.value)}
                 className="w-full bg-white border border-[oklch(0.88_0.04_145)] rounded-lg px-3 py-2 text-xs text-[oklch(0.25_0.10_145)] appearance-none focus:outline-none"
@@ -608,6 +610,7 @@ export function AdminReportesClient({ users, enrollments, courses }: Props) {
             {/* Payment Status filter */}
             <div className="relative min-w-[150px]">
               <select
+                data-visitor-allow="true"
                 value={paymentFilter}
                 onChange={e => setPaymentFilter(e.target.value)}
                 className="w-full bg-white border border-[oklch(0.88_0.04_145)] rounded-lg px-3 py-2 text-xs text-[oklch(0.25_0.10_145)] appearance-none focus:outline-none"

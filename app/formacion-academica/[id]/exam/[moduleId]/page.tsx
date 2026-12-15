@@ -1,7 +1,8 @@
 import { notFound, redirect } from "next/navigation"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { getSession } from "@/lib/auth"
-import { isStaffOrVisitor } from "@/lib/roles"
+import { isStaffOrVisitor, isVisitorRole } from "@/lib/roles"
+import { VisitorReadOnlyGuard } from "@/components/visitor-read-only-guard"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { ExamForm } from "./exam-form"
@@ -26,6 +27,13 @@ export default async function ExamPage(props: { params: Promise<{ id: string; mo
         notFound()
     }
 
+    const session = await getSession()
+    const isStaffView = isStaffOrVisitor(session?.role)
+    const isVisitor = isVisitorRole(session?.role)
+    const { cookies } = await import("next/headers")
+    const cookieStore = await cookies()
+    const isMockPaid = cookieStore.get("mock_paid")?.value === "true"
+
     const adminSupabase = createAdminClient()
     const { count: currentEnrollments } = await adminSupabase
         .from("enrollments")
@@ -34,7 +42,7 @@ export default async function ExamPage(props: { params: Promise<{ id: string; mo
 
     const minStudents = course.min_students ?? 15
     const enrolledCount = currentEnrollments ?? 0
-    const isReadyToStart = enrolledCount >= minStudents
+    const isReadyToStart = enrolledCount >= minStudents || isStaffView
 
     if (!isReadyToStart) {
         return (
@@ -63,12 +71,6 @@ export default async function ExamPage(props: { params: Promise<{ id: string; mo
             </main>
         )
     }
-
-    const session = await getSession()
-    const isStaffView = isStaffOrVisitor(session?.role)
-    const { cookies } = await import("next/headers")
-    const cookieStore = await cookies()
-    const isMockPaid = cookieStore.get("mock_paid")?.value === "true"
 
     if (!isMockPaid && !isStaffView) {
         if (!session?.userId) {
@@ -122,7 +124,7 @@ export default async function ExamPage(props: { params: Promise<{ id: string; mo
     // Get current progress or create if doesn't exist
     let currentScore = 0
 
-    if (!isMockPaid && session?.userId) {
+    if (!isMockPaid && !isStaffView && session?.userId) {
         const { data: progressCheck } = await supabase
             .from("progress")
             .select("score")
@@ -166,13 +168,20 @@ export default async function ExamPage(props: { params: Promise<{ id: string; mo
                 <div className="container mx-auto px-4 max-w-3xl">
                     <div className="bg-white shadow-sm border p-6 md:p-8">
                         <h2 className="text-xl font-bold mb-6">Preguntas de la Unidad</h2>
+                        {isVisitor && (
+                            <div className="mb-6 p-4 bg-amber-50 text-amber-900 border border-amber-300 rounded-lg text-sm font-medium">
+                                Modo Visitante (Solo Lectura): puedes revisar todas las preguntas y opciones de la evaluación, pero los campos están bloqueados y no se pueden enviar respuestas.
+                            </div>
+                        )}
                         {currentScore >= 60 && (
                             <div className="mb-6 p-4 bg-green-50 text-green-800 border border-green-200">
                                 ¡Felicidades! Ya aprobaste este módulo con un puntaje de {currentScore}%. Puedes volver a intentarlo si deseas mejorar tu calificación.
                             </div>
                         )}
 
-                        <ExamForm courseId={course.id} moduleId={params.moduleId} />
+                        <VisitorReadOnlyGuard enabled={isVisitor}>
+                            <ExamForm courseId={course.id} moduleId={params.moduleId} />
+                        </VisitorReadOnlyGuard>
                     </div>
                 </div>
             </section>

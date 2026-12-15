@@ -29,6 +29,8 @@ export function CourseActions({ id }: { id: string }) {
         <Pencil className="w-3.5 h-3.5" /> Editar
       </Link>
       <button
+        type="button"
+        data-visitor-lock="true"
         onClick={handleDelete}
         disabled={isDeleting}
         className="flex-1 py-2 px-3 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg text-xs font-bold transition-colors flex items-center justify-center gap-1.5 border border-red-200 disabled:opacity-50"

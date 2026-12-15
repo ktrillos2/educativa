@@ -130,11 +130,12 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
     }
 
 
+    const isStaffView = isStaffOrVisitor(session?.role)
     const minStudents = course.min_students ?? 15
     const enrolledCount = currentEnrollments ?? 0
     const spotsNeeded = Math.max(0, minStudents - enrolledCount)
     const progressPercent = Math.min(100, Math.round((enrolledCount / minStudents) * 100))
-    const isReadyToStart = enrolledCount >= minStudents
+    const isReadyToStart = enrolledCount >= minStudents || isStaffView
 
     const totalModules = course.modules || 1;
     const isEligibleForCert = totalModules > 0 && (completedModules / totalModules) >= 0.8;
@@ -358,12 +359,22 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
                                         
                                         {isEnrolled && !isExpired && paymentVerified ? (
                                             isReadyToStart ? (
-                                                <Link 
-                                                    href={`/estudiante/cursos/${course.id}`}
-                                                    className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:underline"
-                                                >
-                                                    <BookOpen className="w-3 h-3" /> Ir al Aula Virtual
-                                                </Link>
+                                                <div className="flex flex-wrap items-center gap-3">
+                                                    <Link 
+                                                        href={`/estudiante/cursos/${course.id}`}
+                                                        className="inline-flex items-center gap-2 text-xs font-bold text-primary hover:underline"
+                                                    >
+                                                        <BookOpen className="w-3 h-3" /> Ir al Aula Virtual
+                                                    </Link>
+                                                    {isStaffView && mod.fileExists && (
+                                                        <Link
+                                                            href={`/formacion-academica/${course.id}/vista/${mod.docName}`}
+                                                            className="inline-flex items-center gap-1 text-xs font-bold text-secondary hover:underline"
+                                                        >
+                                                            Ver PDF del Módulo
+                                                        </Link>
+                                                    )}
+                                                </div>
                                             ) : (
                                                 <p className="text-[10px] text-amber-600 font-bold">Inicia al completar cupos</p>
                                             )
@@ -423,12 +434,22 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
                                         
                                         {isEnrolled && !isExpired && paymentVerified ? (
                                             isReadyToStart ? (
-                                                <Link 
-                                                    href={`/estudiante/cursos/${course.id}`}
-                                                    className="inline-flex items-center gap-2 text-xs font-bold text-secondary hover:underline"
-                                                >
-                                                    <Award className="w-3 h-3" /> Ir al Aula Virtual
-                                                </Link>
+                                                <div className="flex flex-wrap items-center gap-3">
+                                                    <Link 
+                                                        href={`/estudiante/cursos/${course.id}`}
+                                                        className="inline-flex items-center gap-2 text-xs font-bold text-secondary hover:underline"
+                                                    >
+                                                        <Award className="w-3 h-3" /> Ir al Aula Virtual
+                                                    </Link>
+                                                    {isStaffView && (
+                                                        <Link
+                                                            href={`/diplomados/${course.id}/exam/${mod.id}`}
+                                                            className="inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+                                                        >
+                                                            Ver Evaluación
+                                                        </Link>
+                                                    )}
+                                                </div>
                                             ) : (
                                                 <p className="text-[10px] text-amber-600 font-bold">Inicia al completar cupos</p>
                                             )
@@ -491,12 +512,12 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
                                                     <CheckCircle className="w-4 h-4 text-green-600" />
                                                     Autoevaluación diligenciada correctamente
                                                 </div>
-                                            ) : isEligibleForCert ? (
+                                            ) : isEligibleForCert || isStaffView ? (
                                                 <Link
                                                     href={`/formacion-academica/${course.id}/auto-evaluacion`}
                                                     className="inline-flex items-center gap-2 bg-[#006838] hover:bg-[#00522c] text-white font-bold text-sm px-5 py-2.5 rounded-md shadow-sm transition-colors"
                                                 >
-                                                    Diligenciar Autoevaluación Ahora <ChevronRight className="w-4 h-4" />
+                                                    {isStaffView ? "Ver Instrumento de Autoevaluación" : "Diligenciar Autoevaluación Ahora"} <ChevronRight className="w-4 h-4" />
                                                 </Link>
                                             ) : (
                                                 <p className="text-xs text-amber-700 font-semibold bg-amber-50 p-3 border border-amber-200 rounded-md">
@@ -515,7 +536,7 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
                     </Accordion>
 
                     {/* Completion Section */}
-                    {isEnrolled && paymentVerified && isEligibleForCert && (
+                    {isEnrolled && paymentVerified && (isEligibleForCert || isStaffView) && (
                         <motion.div
                             initial={{ opacity: 0, scale: 0.95 }}
                             whileInView={{ opacity: 1, scale: 1 }}
@@ -525,15 +546,26 @@ export default async function ETDHDetailPage(props: { params: Promise<{ id: stri
                             <div className="w-16 h-16 bg-primary/10 text-primary flex items-center justify-center mx-auto mb-6 rounded-full">
                                 <CheckCircle className="w-8 h-8" />
                             </div>
-                            {hasCompletedAutoEval ? (
+                            {hasCompletedAutoEval || isStaffView ? (
                                 <>
-                                    <h3 className="text-2xl font-bold mb-4 text-gray-900">Certificación Disponible</h3>
+                                    <h3 className="text-2xl font-bold mb-4 text-gray-900">
+                                      {isStaffView ? "Certificado y Autoevaluación (Vista de Revisión)" : "Certificación Disponible"}
+                                    </h3>
                                     <p className="text-muted-foreground mb-8 max-w-lg mx-auto">
-                                        Has completado todos los módulos y la autoevaluación de calidad. Ya puedes visualizar y descargar tu certificado oficial y acta de grado.
+                                        {isStaffView
+                                          ? "En modo de revisión puedes inspeccionar el modelo de certificado oficial, el acta y el instrumento de autoevaluación de este programa."
+                                          : "Has completado todos los módulos y la autoevaluación de calidad. Ya puedes visualizar y descargar tu certificado oficial y acta de grado."}
                                     </p>
-                                    <Link href={`/formacion-academica/${course.id}/certificado`} className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-bold text-white bg-primary hover:bg-primary/90 shadow-xl hover:shadow-primary/30 transition-all hover:-translate-y-1 rounded-lg">
-                                        Descargar Certificado <ChevronRight className="ml-2 w-5 h-5" />
-                                    </Link>
+                                    <div className="flex flex-wrap justify-center gap-3">
+                                      <Link href={`/formacion-academica/${course.id}/certificado`} className="inline-flex items-center justify-center px-8 py-4 border border-transparent text-lg font-bold text-white bg-primary hover:bg-primary/90 shadow-xl hover:shadow-primary/30 transition-all hover:-translate-y-1 rounded-lg">
+                                          {isStaffView ? "Vista Previa del Certificado" : "Descargar Certificado"} <ChevronRight className="ml-2 w-5 h-5" />
+                                      </Link>
+                                      {isStaffView && (
+                                        <Link href={`/formacion-academica/${course.id}/auto-evaluacion`} className="inline-flex items-center justify-center px-6 py-4 border border-primary text-base font-bold text-primary bg-white hover:bg-primary/5 transition-all rounded-lg">
+                                          Ver Autoevaluación <ChevronRight className="ml-2 w-5 h-5" />
+                                        </Link>
+                                      )}
+                                    </div>
                                 </>
                             ) : (
                                 <>

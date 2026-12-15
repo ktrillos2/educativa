@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getSession } from "@/lib/auth"
+import { isStaffOrVisitor, isVisitorRole } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { Award, Download, ArrowLeft, FileSpreadsheet } from "@/components/ui/icons"
@@ -27,7 +28,8 @@ export default async function CertificatePage(props: { params: Promise<{ id: str
     redirect(`/diplomados/${courseId}`)
   }
 
-  const isAdmin = session.role === "admin"
+  const isAdmin = isStaffOrVisitor(session.role)
+  const isVisitor = isVisitorRole(session.role)
   const supabase = isAdmin ? createAdminClient() : supabaseUser
 
   // Obtener diplomado desde Supabase
@@ -166,7 +168,7 @@ export default async function CertificatePage(props: { params: Promise<{ id: str
                     <DownloadCertificateButton 
                         courseId={course.id} 
                         type="CERTIFICATE" 
-                        label="Descargar Certificado"
+                        label={isVisitor ? "Vista Previa (Visitante)" : "Descargar Certificado"}
                         className="bg-secondary text-white px-6 py-2.5 font-bold hover:bg-secondary/90 shadow-lg shadow-secondary/20"
                         hasDownloadedBefore={hasDownloadedCert && !isAdmin}
                         isAdmin={isAdmin}

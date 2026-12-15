@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import { getSession } from "@/lib/auth"
+import { canAccessAdminPanel, isVisitorRole } from "@/lib/roles"
 import { createClient } from "@/utils/supabase/server"
 import { createAdminClient } from "@/utils/supabase/admin"
 import { FileSpreadsheet, Download, ArrowLeft, CheckCircle } from "@/components/ui/icons"
@@ -20,7 +21,8 @@ export default async function ActaPage(props: { params: Promise<{ id: string }>,
     redirect(`/diplomados/${courseId}`)
   }
 
-  const isAdmin = session.role === "admin"
+  const isAdmin = canAccessAdminPanel(session.role)
+  const isVisitor = isVisitorRole(session.role)
   if (!isAdmin) {
     redirect(`/diplomados/${courseId}/certificado`)
   }
@@ -70,7 +72,7 @@ export default async function ActaPage(props: { params: Promise<{ id: string }>,
     .eq("course_id", course.id)
     .maybeSingle()
 
-  if (!enrollment || !enrollment.payment_verified) {
+  if (!isVisitor && (!enrollment || !enrollment.payment_verified)) {
     redirect(`/diplomados/${course.id}/certificado`)
   }
 
