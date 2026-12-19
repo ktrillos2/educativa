@@ -87,7 +87,7 @@ export default async function CursosPage() {
 
     return { 
       ...e, 
-      courseTitle, 
+      courseTitle,
       courseType: (course as any)?.type || "diplomado",
       courseCategory: course?.category ?? "Gestión",
       completedModules,
