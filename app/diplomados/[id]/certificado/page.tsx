@@ -22,6 +22,7 @@ function formatDiplomadoTitle(title: string = ""): string {
 // El certificado tiene un tamaño fijo: reducir la letra en títulos largos para que no se monte sobre firmas y QR
 function diplomadoTitleSizeClass(formattedTitle: string): string {
   const len = formattedTitle.length
+  if (len > 200) return "text-[14px]"
   if (len > 140) return "text-[16px]"
   if (len > 100) return "text-[19px]"
   if (len > 60) return "text-[22px]"
@@ -267,7 +268,7 @@ export default async function CertificatePage(props: { params: Promise<{ id: str
                         ASISTIÓ AL
                       </h4>
                       
-                      <h3 className={`${diplomadoTitleSizeClass(formatDiplomadoTitle(course.title))} font-bold text-black uppercase tracking-wide leading-snug px-16 my-1 line-clamp-3`} style={{ fontFamily: 'Times New Roman, serif' }}>
+                      <h3 className={`${diplomadoTitleSizeClass(formatDiplomadoTitle(course.title))} font-bold text-black uppercase tracking-wide leading-snug px-16 my-1`} style={{ fontFamily: 'Times New Roman, serif' }}>
                         {formatDiplomadoTitle(course.title)}
                       </h3>
                       
