@@ -13,7 +13,10 @@ import { headers } from "next/headers"
 export const dynamic = "force-dynamic";
 
 function formatDiplomadoTitle(title: string = ""): string {
-  return "DIPLOMADO EN GESTIÓN DEL PRESUPUESTO PÚBLICO"
+  const cleanTitle = (title || "").trim().replace(/\s+/g, " ").toLocaleUpperCase("es-CO")
+  if (!cleanTitle) return "DIPLOMADO"
+  // Usar el nombre real del diplomado; anteponer "DIPLOMADO EN" solo si el título no lo trae
+  return /^DIPLOMADO\b/.test(cleanTitle) ? cleanTitle : `DIPLOMADO EN ${cleanTitle}`
 }
 
 export default async function CertificatePage(props: { params: Promise<{ id: string }>, searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {

@@ -83,11 +83,11 @@ export default async function CursosPage() {
     const ts = modulePdfs[`mod-${nextModuleIndex + 1}`]
     const nextDocName = ts && ts !== true ? `Modulo ${nextModuleIndex + 1} - ${e.course_id} - ${ts}.pdf` : `Modulo ${nextModuleIndex + 1} - ${e.course_id}.pdf`
 
-    const courseTitle = course?.title || `Diplomado en Gestión del Presupuesto Público`
+    const courseTitle = course?.title || `Diplomado (${e.course_id})`
 
     return { 
       ...e, 
-      courseTitle: courseTitle ?? `Diplomado (${e.course_id})`, 
+      courseTitle, 
       courseType: (course as any)?.type || "diplomado",
       courseCategory: course?.category ?? "Gestión",
       completedModules,
