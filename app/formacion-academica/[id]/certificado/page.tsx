@@ -388,7 +388,7 @@ export default async function CertificatePage(props: { params: Promise<{ id: str
                       
                       {/* Signature */}
                       <div className="text-center flex flex-col items-center w-[400px] pb-4">
-                        <div className="flex justify-center relative pointer-events-none z-10" style={{ width: '305px', height: '182px', marginBottom: '-50px', marginLeft: '-20px', transform: 'translateY(-8px) scale(0.65)' }}>
+                        <div className="flex justify-center relative pointer-events-none z-10" style={{ width: '305px', height: '182px', marginBottom: '-50px', marginLeft: '-20px', transform: 'translateY(14px) scale(0.55)' }}>
                           <div className="w-full h-full relative overflow-hidden">
                             <img 
                               src="/certificado-diplomado/firma-auden-viloria.svg" 
