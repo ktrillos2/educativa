@@ -49,3 +49,92 @@ export async function fetchOpenpayCharge(chargeId: string): Promise<OpenpayCharg
   return (await res.json()) as OpenpayCharge
 }
 
+
+/** Convierte el precio guardado del curso ("$1.150.000 COP", "1150000", 1150000) a pesos enteros. */
+export function parseCoursePrice(price: unknown): number | null {
+  if (typeof price === 'number') return Number.isFinite(price) && price > 0 ? Math.round(price) : null
+  if (typeof price !== 'string') return null
+  // Ignorar decimales tipo ",00" o ".00" al final antes de quitar separadores de miles
+  const withoutDecimals = price.trim().replace(/[.,]\d{1,2}(?=\D*$)/, '')
+  const digits = withoutDecimals.replace(/[^0-9]/g, '')
+  if (!digits) return null
+  const parsed = parseInt(digits, 10)
+  return parsed > 0 ? parsed : null
+}
+
+type ConfirmResult =
+  | { ok: true; userId: string; courseId: string }
+  | { ok: false; status: number; error: string }
+
+/**
+ * Confirma un cargo consultándolo directamente en Openpay y, si está completado y cubre el monto,
+ * marca la orden como pagada y activa la inscripción. Lo usan el webhook y la página de regreso.
+ * Si se pasa expectedUserId, la orden debe pertenecer a ese usuario.
+ */
+export async function confirmOpenpayCharge(
+  supabase: any,
+  chargeId: string,
+  expectedUserId?: string
+): Promise<ConfirmResult> {
+  const charge = await fetchOpenpayCharge(chargeId)
+  if (!charge || charge.status !== 'completed' || !charge.order_id) {
+    console.error('Openpay: cargo no verificado', chargeId, charge?.status)
+    return { ok: false, status: 400, error: 'Cargo no verificado' }
+  }
+
+  const { data: order, error: orderError } = await supabase
+    .from('orders')
+    .select('id, user_id, course_id, amount, status')
+    .eq('reference', charge.order_id)
+    .maybeSingle()
+
+  if (orderError || !order) {
+    console.error('Order not found for reference:', charge.order_id)
+    return { ok: false, status: 404, error: 'Order no encontrada' }
+  }
+
+  if (expectedUserId && String(order.user_id) !== String(expectedUserId)) {
+    console.error('Openpay: la orden no pertenece al usuario', charge.order_id)
+    return { ok: false, status: 403, error: 'Orden de otro usuario' }
+  }
+
+  if (Number(charge.amount) < Number(order.amount)) {
+    console.error('Openpay: monto inferior al de la orden', charge.order_id, charge.amount, order.amount)
+    return { ok: false, status: 400, error: 'Monto inválido' }
+  }
+
+  if (order.status !== 'PAID') {
+    const { error: updateOrderError } = await supabase
+      .from('orders')
+      .update({ status: 'PAID', updated_at: new Date().toISOString() })
+      .eq('id', order.id)
+
+    if (updateOrderError) {
+      console.error('Error updating order:', updateOrderError)
+      return { ok: false, status: 500, error: 'Error actualizando orden' }
+    }
+  }
+
+  // La inscripción se crea/activa SOLO cuando Openpay confirma el pago.
+  const { data: existingEnrollment } = await supabase
+    .from('enrollments')
+    .select('id')
+    .eq('user_id', order.user_id)
+    .eq('course_id', order.course_id)
+    .maybeSingle()
+
+  const { error: enrollmentError } = existingEnrollment
+    ? await supabase.from('enrollments').update({ payment_verified: true }).eq('id', existingEnrollment.id)
+    : await supabase.from('enrollments').insert({
+        user_id: order.user_id,
+        course_id: order.course_id,
+        payment_verified: true,
+      })
+
+  if (enrollmentError) {
+    console.error('Error updating enrollment:', enrollmentError)
+    return { ok: false, status: 500, error: 'Error actualizando matricula' }
+  }
+
+  return { ok: true, userId: order.user_id, courseId: order.course_id }
+}

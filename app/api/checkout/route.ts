@@ -3,7 +3,8 @@ import { NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { isVisitorRole, VISITOR_READ_ONLY_ERROR } from '@/lib/roles'
 import { createClient } from '@/utils/supabase/server'
-import { getOpenpayConfig } from '@/lib/openpay'
+import { createAdminClient } from '@/utils/supabase/admin'
+import { getOpenpayConfig, parseCoursePrice } from '@/lib/openpay'
 
 export async function POST(request: Request) {
   try {
@@ -16,11 +17,29 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { courseId, programName, amount } = body
+    const { courseId } = body
 
-    if (!courseId || !programName || !amount) {
+    if (!courseId) {
       return NextResponse.json({ error: 'Faltan datos requeridos del curso' }, { status: 400 })
     }
+
+    // El nombre y el precio se leen del curso en la base de datos, nunca del navegador.
+    const { data: course } = await createAdminClient()
+      .from("courses")
+      .select("id, title, price")
+      .eq("id", courseId)
+      .maybeSingle()
+
+    if (!course) {
+      return NextResponse.json({ error: 'Curso no encontrado' }, { status: 404 })
+    }
+
+    const amountPesos = parseCoursePrice(course.price)
+    if (!amountPesos) {
+      console.error('Curso sin precio válido para cobrar:', courseId, course.price)
+      return NextResponse.json({ error: 'Este programa no tiene un precio configurado. Contáctanos.' }, { status: 400 })
+    }
+    const programName: string = course.title || 'Programa academico'
 
     const supabase = await createClient()
 
@@ -50,16 +69,13 @@ export async function POST(request: Request) {
     // Generar referencia única
     const reference = `CERT-${crypto.randomUUID().substring(0, 8).toUpperCase()}-${Date.now()}`
 
-    // amount comes in as pesos (e.g. 460000000). Keep it as pesos.
-    const amountPesos = parseInt(amount, 10)
-
     // Crear la orden en la tabla orders de Supabase
     const { error: orderError } = await supabase
       .from("orders")
       .insert({
         reference,
         user_id: session.userId,
-        course_id: courseId,
+        course_id: course.id,
         student_name: user.name,
         email: user.email,
         document_id: user.document,

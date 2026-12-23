@@ -5,6 +5,7 @@ import { diplomados } from "@/lib/data"
 import { Award, ChevronRight, GraduationCap } from "lucide-react"
 import Link from "next/link"
 import { redirect } from "next/navigation"
+import { confirmOpenpayCharge } from "@/lib/openpay"
 
 export default async function CertificadosPage(
   props: { searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }
@@ -15,23 +16,18 @@ export default async function CertificadosPage(
 
   const isVisitor = isVisitorRole(session?.role)
 
-  // Verificar si venimos de Openpay (fallback si el webhook no llega rápido o en localhost)
-  // Openpay devuelve a esta URL agregando el parámetro ?id=trx_...
-  if (searchParams?.id && !isVisitor) {
-    // Openpay pasa su propio 'id' de transacción. Como no tenemos webhooks en local, 
-    // buscamos la orden PENDIENTE más reciente del usuario y la marcamos como pagada.
-    const { data: order } = await supabase
-      .from("orders")
-      .select("*")
-      .eq("user_id", session?.userId ?? "")
-      .eq("status", "PENDING")
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle()
-      
-    if (order) {
-      await supabase.from("orders").update({ status: "PAID" }).eq("id", order.id)
-      await supabase.from("enrollments").update({ payment_verified: true }).eq("user_id", order.user_id).eq("course_id", order.course_id)
+  // Regreso desde Openpay: trae ?id=<id del cargo>. Respaldo por si el webhook tarda o no llega.
+  // Solo se marca pagado si Openpay confirma el cargo y la orden es del usuario en sesión.
+  const chargeId = typeof searchParams?.id === "string" ? searchParams.id : undefined
+  if (chargeId && session?.userId && !isVisitor) {
+    try {
+      const result = await confirmOpenpayCharge(supabase, chargeId, session.userId)
+      if (!result.ok) {
+        console.warn("Regreso de Openpay sin pago confirmado:", chargeId, result.error)
+      }
+    } catch (error) {
+      // Si Openpay no responde, el webhook confirmará el pago después
+      console.error("Error confirmando el pago de Openpay al regresar:", error)
     }
     // Redirigir para limpiar la URL
     redirect("/estudiante/certificados")
