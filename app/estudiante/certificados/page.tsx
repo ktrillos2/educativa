@@ -18,19 +18,27 @@ export default async function CertificadosPage(
 
   // Regreso desde Openpay: trae ?id=<id del cargo>. Respaldo por si el webhook tarda o no llega.
   // Solo se marca pagado si Openpay confirma el cargo y la orden es del usuario en sesión.
+  // Si el cargo aún no está completado (o Openpay no responde) se conserva el ?id para reintentar al recargar.
   const chargeId = typeof searchParams?.id === "string" ? searchParams.id : undefined
+  let paymentPending = false
   if (chargeId && session?.userId && !isVisitor) {
+    let retryable = false
     try {
       const result = await confirmOpenpayCharge(supabase, chargeId, session.userId)
       if (!result.ok) {
         console.warn("Regreso de Openpay sin pago confirmado:", chargeId, result.error)
+        retryable = !!result.retryable
       }
     } catch (error) {
-      // Si Openpay no responde, el webhook confirmará el pago después
       console.error("Error confirmando el pago de Openpay al regresar:", error)
+      retryable = true
     }
-    // Redirigir para limpiar la URL
-    redirect("/estudiante/certificados")
+    if (retryable) {
+      paymentPending = true
+    } else {
+      // Confirmado (o rechazado de forma definitiva): limpiar la URL
+      redirect("/estudiante/certificados")
+    }
   }
 
   const { data: dbCourses } = await supabase
@@ -78,6 +86,12 @@ export default async function CertificadosPage(
           </p>
         </div>
       </div>
+
+      {paymentPending && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          Estamos confirmando tu pago con Openpay. Si ya pagaste, recarga esta página en unos minutos; tu programa se habilitará automáticamente al confirmarse.
+        </div>
+      )}
 
       <div className="bg-white rounded-xl border border-[oklch(0.88_0.04_145)] shadow-sm overflow-hidden">
         {enrichedEnrollments.length > 0 ? (

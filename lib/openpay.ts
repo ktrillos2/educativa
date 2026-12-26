@@ -54,7 +54,8 @@ export async function fetchOpenpayCharge(chargeId: string): Promise<OpenpayCharg
 
 type ConfirmResult =
   | { ok: true; userId: string; courseId: string }
-  | { ok: false; status: number; error: string }
+  // retryable: el cargo aún no está completado o Openpay no respondió; puede confirmarse más tarde
+  | { ok: false; status: number; error: string; retryable?: boolean }
 
 /**
  * Confirma un cargo consultándolo directamente en Openpay y, si está completado y cubre el monto,
@@ -69,7 +70,7 @@ export async function confirmOpenpayCharge(
   const charge = await fetchOpenpayCharge(chargeId)
   if (!charge || charge.status !== 'completed' || !charge.order_id) {
     console.error('Openpay: cargo no verificado', chargeId, charge?.status)
-    return { ok: false, status: 400, error: 'Cargo no verificado' }
+    return { ok: false, status: 400, error: 'Cargo no verificado', retryable: true }
   }
 
   const { data: order, error: orderError } = await supabase
@@ -109,7 +110,7 @@ export async function confirmOpenpayCharge(
   const enrollmentsOf = () =>
     supabase
       .from('enrollments')
-      .select('id')
+      .select('id, group_id, created_at')
       .eq('user_id', order.user_id)
       .eq('course_id', order.course_id)
       .order('created_at', { ascending: true })
@@ -135,12 +136,24 @@ export async function confirmOpenpayCharge(
   }
 
   // El webhook y la página de regreso pueden confirmar el mismo pago a la vez y la tabla no tiene
-  // restricción única (user_id, course_id): si quedaron duplicadas, conservar solo la más antigua.
-  const { data: all } = await enrollmentsOf()
-  if (all && all.length > 1) {
-    const extraIds = all.slice(1).map((e: { id: string }) => e.id)
-    const { error: dedupeError } = await supabase.from('enrollments').delete().in('id', extraIds)
-    if (dedupeError) console.error('No se pudieron eliminar inscripciones duplicadas:', dedupeError)
+  // restricción única (user_id, course_id), así que ambos podrían insertar. Solo se limpian las
+  // copias que nacen de esa carrera: sin grupo y creadas hace menos de 10 minutos, conservando
+  // siempre la más antigua. Nunca se tocan inscripciones previas (con grupo o certificado emitido).
+  if (!existing?.length) {
+    const { data: all } = await enrollmentsOf()
+    if (all && all.length > 1) {
+      const raceWindowStart = Date.now() - 10 * 60 * 1000
+      const extraIds = all
+        .slice(1)
+        .filter((e: { group_id: string | null; created_at: string | null }) =>
+          !e.group_id && e.created_at && new Date(e.created_at).getTime() >= raceWindowStart
+        )
+        .map((e: { id: string }) => e.id)
+      if (extraIds.length) {
+        const { error: dedupeError } = await supabase.from('enrollments').delete().in('id', extraIds)
+        if (dedupeError) console.error('No se pudieron eliminar inscripciones duplicadas:', dedupeError)
+      }
+    }
   }
 
   return { ok: true, userId: order.user_id, courseId: order.course_id }
