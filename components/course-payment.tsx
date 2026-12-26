@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { CreditCard, ShieldCheck } from '@/components/ui/icons'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
+import { parseCoursePrice } from '@/lib/price'
 
 interface CoursePaymentProps {
   courseId: string
@@ -17,36 +18,22 @@ export function CoursePayment({ courseId, programName, price, compact = true }: 
   const router = useRouter()
   const [loading, setLoading] = useState(false)
 
-  // Extraer precio numérico y formateado
-  let numericPrice = 350000
-  let formattedPrice = "$350.000 COP"
-
-  if (typeof price === 'number' && price > 0) {
-    numericPrice = price
-    formattedPrice = `$${price.toLocaleString('es-CO')} COP`
-  } else if (typeof price === 'string' && price.trim()) {
-    const cleanDigits = price.replace(/[^0-9]/g, '')
-    if (cleanDigits) {
-      const parsed = parseInt(cleanDigits, 10)
-      if (!isNaN(parsed) && parsed > 0) {
-        numericPrice = parsed
-        formattedPrice = price.includes("COP") ? price : `$${parsed.toLocaleString('es-CO')} COP`
-      }
-    }
-  }
-
-  // numericPrice is already in COP pesos
+  // Mismo cálculo que el servidor (/api/checkout): sin precio configurado no se puede pagar
+  const numericPrice = parseCoursePrice(price)
+  const formattedPrice = numericPrice ? `$${numericPrice.toLocaleString('es-CO')} COP` : 'Precio por confirmar'
 
   const handlePaymentClick = async () => {
+    if (!numericPrice) {
+      toast.error('Este programa aún no tiene un precio configurado. Contáctanos para inscribirte.')
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          courseId,
-          programName,
-          amount: numericPrice
+          courseId
         })
       })
 
@@ -75,7 +62,7 @@ export function CoursePayment({ courseId, programName, price, compact = true }: 
           variant="secondary"
           data-visitor-lock="true"
           onClick={handlePaymentClick}
-          disabled={loading}
+          disabled={loading || !numericPrice}
           className="w-full py-3 px-4 font-bold text-sm sm:text-base text-white flex items-center justify-center gap-2"
         >
           <CreditCard className="w-5 h-5 shrink-0" />
@@ -106,7 +93,7 @@ export function CoursePayment({ courseId, programName, price, compact = true }: 
         variant="secondary"
         data-visitor-lock="true"
         onClick={handlePaymentClick}
-        disabled={loading}
+        disabled={loading || !numericPrice}
         className="w-full py-3.5 px-4 font-bold text-sm sm:text-base text-white flex items-center justify-center gap-3 h-auto"
       >
         <CreditCard className="w-5 h-5 shrink-0" />

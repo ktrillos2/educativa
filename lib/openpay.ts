@@ -2,6 +2,8 @@
  * Configuración compartida de Openpay Colombia (solo servidor).
  * OPENPAY_SANDBOX='true' → sandbox; cualquier otro valor → producción.
  */
+export { parseCoursePrice } from './price'
+
 const SANDBOX_BASE_URL = 'https://sandbox-api.openpay.co'
 const PRODUCTION_BASE_URL = 'https://api.openpay.co'
 
@@ -49,18 +51,6 @@ export async function fetchOpenpayCharge(chargeId: string): Promise<OpenpayCharg
   return (await res.json()) as OpenpayCharge
 }
 
-
-/** Convierte el precio guardado del curso ("$1.150.000 COP", "1150000", 1150000) a pesos enteros. */
-export function parseCoursePrice(price: unknown): number | null {
-  if (typeof price === 'number') return Number.isFinite(price) && price > 0 ? Math.round(price) : null
-  if (typeof price !== 'string') return null
-  // Ignorar decimales tipo ",00" o ".00" al final antes de quitar separadores de miles
-  const withoutDecimals = price.trim().replace(/[.,]\d{1,2}(?=\D*$)/, '')
-  const digits = withoutDecimals.replace(/[^0-9]/g, '')
-  if (!digits) return null
-  const parsed = parseInt(digits, 10)
-  return parsed > 0 ? parsed : null
-}
 
 type ConfirmResult =
   | { ok: true; userId: string; courseId: string }
@@ -116,15 +106,23 @@ export async function confirmOpenpayCharge(
   }
 
   // La inscripción se crea/activa SOLO cuando Openpay confirma el pago.
-  const { data: existingEnrollment } = await supabase
-    .from('enrollments')
-    .select('id')
-    .eq('user_id', order.user_id)
-    .eq('course_id', order.course_id)
-    .maybeSingle()
+  const enrollmentsOf = () =>
+    supabase
+      .from('enrollments')
+      .select('id')
+      .eq('user_id', order.user_id)
+      .eq('course_id', order.course_id)
+      .order('created_at', { ascending: true })
+      .order('id', { ascending: true })
 
-  const { error: enrollmentError } = existingEnrollment
-    ? await supabase.from('enrollments').update({ payment_verified: true }).eq('id', existingEnrollment.id)
+  const { data: existing } = await enrollmentsOf().limit(1)
+
+  const { error: enrollmentError } = existing?.length
+    ? await supabase
+        .from('enrollments')
+        .update({ payment_verified: true })
+        .eq('user_id', order.user_id)
+        .eq('course_id', order.course_id)
     : await supabase.from('enrollments').insert({
         user_id: order.user_id,
         course_id: order.course_id,
@@ -134,6 +132,15 @@ export async function confirmOpenpayCharge(
   if (enrollmentError) {
     console.error('Error updating enrollment:', enrollmentError)
     return { ok: false, status: 500, error: 'Error actualizando matricula' }
+  }
+
+  // El webhook y la página de regreso pueden confirmar el mismo pago a la vez y la tabla no tiene
+  // restricción única (user_id, course_id): si quedaron duplicadas, conservar solo la más antigua.
+  const { data: all } = await enrollmentsOf()
+  if (all && all.length > 1) {
+    const extraIds = all.slice(1).map((e: { id: string }) => e.id)
+    const { error: dedupeError } = await supabase.from('enrollments').delete().in('id', extraIds)
+    if (dedupeError) console.error('No se pudieron eliminar inscripciones duplicadas:', dedupeError)
   }
 
   return { ok: true, userId: order.user_id, courseId: order.course_id }
