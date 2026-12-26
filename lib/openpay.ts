@@ -79,7 +79,11 @@ export async function confirmOpenpayCharge(
     .eq('reference', charge.order_id)
     .maybeSingle()
 
-  if (orderError || !order) {
+  if (orderError) {
+    console.error('Error consultando la orden:', charge.order_id, orderError)
+    return { ok: false, status: 500, error: 'Error consultando la orden', retryable: true }
+  }
+  if (!order) {
     console.error('Order not found for reference:', charge.order_id)
     return { ok: false, status: 404, error: 'Order no encontrada' }
   }
@@ -102,7 +106,7 @@ export async function confirmOpenpayCharge(
 
     if (updateOrderError) {
       console.error('Error updating order:', updateOrderError)
-      return { ok: false, status: 500, error: 'Error actualizando orden' }
+      return { ok: false, status: 500, error: 'Error actualizando orden', retryable: true }
     }
   }
 
@@ -132,7 +136,7 @@ export async function confirmOpenpayCharge(
 
   if (enrollmentError) {
     console.error('Error updating enrollment:', enrollmentError)
-    return { ok: false, status: 500, error: 'Error actualizando matricula' }
+    return { ok: false, status: 500, error: 'Error actualizando matricula', retryable: true }
   }
 
   // El webhook y la página de regreso pueden confirmar el mismo pago a la vez y la tabla no tiene
